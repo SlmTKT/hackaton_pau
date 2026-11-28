@@ -149,3 +149,14 @@ describe("tools", () => {
     }
   });
 });
+
+describe("grades explain their assumption", () => {
+  it("says which items are assumed and gives the worst case", async () => {
+    const r = await callAs(ayseId, "get_my_grades", { course: "MAT101" });
+    const c = r.structuredContent.courses[0];
+    expect(c.assumedItems).toEqual(["Ödev", "Vize 2"]);
+    expect(c.pointsSoFar).toBeCloseTo(19.5, 1); // 45*0.3 + 60*0.1
+    expect(c.requiredOnFinalIfOthersZero).toBeGreaterThan(c.requiredOnFinal);
+    expect(r.content[0].text).toMatch(/Points so far: 19\.5 of 40\. This assumes Ödev and Vize 2 at your current average; if they score 0, you would need \d+(\.\d)? on the final\./);
+  });
+});

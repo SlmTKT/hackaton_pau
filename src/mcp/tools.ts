@@ -105,7 +105,9 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
     {
       title: "My grades",
       description:
-        "Grades for the signed-in student, the weighted average so far, and the score needed on the final to reach a target (defaults to the course pass mark).",
+        "Grades for the signed-in student, the weighted average so far, and the score needed on the final to reach a target (defaults to the course pass mark). " +
+        "requiredOnFinal assumes the other ungraded items (assumedItems) score the current average; requiredOnFinalIfOthersZero is the worst case where they score 0. " +
+        "pointsSoFar is the weighted points already earned, which is a different number.",
       inputSchema: {
         course: z.string().optional().describe("Course code or part of the name"),
         target: z.number().min(0).max(100).optional().describe("Target overall grade, 0-100"),
@@ -121,6 +123,9 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
             gradedWeight: z.number(), ungradedWeight: z.number(),
             currentAverage: z.number().nullable(), target: z.number(),
             requiredOnFinal: z.number().nullable(),
+            pointsSoFar: z.number().nullable(),
+            assumedItems: z.array(z.string()),
+            requiredOnFinalIfOthersZero: z.number().nullable(),
             finalStatus: z.enum(["needed", "already_reached", "out_of_reach", "final_graded", "no_final"]),
           }),
         ),
@@ -146,7 +151,11 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
           const items = s.items.map(
             (i) => `  ${i.title} (${i.kind}, ${num(i.weight)}%): ${i.score === null ? "not graded" : `${num(i.score)}/${num(i.maxScore)}`}`,
           );
-          return [`${s.courseCode} ${s.courseName}: ${avg}; ${fin}.`, ...items].join("\n");
+          const pts = s.pointsSoFar === null ? "" : ` Points so far: ${num(s.pointsSoFar)} of ${num(s.gradedWeight)}.`;
+          const assume = s.assumedItems.length && (s.finalStatus === "needed" || s.finalStatus === "out_of_reach" || s.finalStatus === "already_reached")
+            ? ` This assumes ${s.assumedItems.join(" and ")} at your current average; if they score 0, you would need ${num(s.requiredOnFinalIfOthersZero ?? 0)} on the final.`
+            : "";
+          return [`${s.courseCode} ${s.courseName}: ${avg}; ${fin}.${pts}${assume}`, ...items].join("\n");
         })
         .join("\n");
       return ok(text || "No courses.", { courses: summaries });
