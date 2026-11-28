@@ -41,7 +41,7 @@ The demo data is in Turkish (course names, instructors, announcements, calendar,
 
 ## Sponsored suggestions and business model
 
-**Revenue.** The main income is the institutional platform (kurumsal altyapı): universities pay to connect PAUMCP to their student information system, LMS and campus services. Secondary income is advertising from local businesses around campus (restaurants, print shops, bookshops, cafés).
+**Revenue.** The main income is the institutional platform (kurumsal altyapı): universities pay to connect PAUMCP to their student information system (OBS), e-learning system (EDS) and campus services. Secondary income is advertising from local businesses around campus (restaurants, print shops, bookshops, cafés).
 
 **How ads work.** Some tools can append up to two offers from local advertisers (tables `advertisers`, `sponsored_offers`), matched by tag:
 
