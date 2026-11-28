@@ -1,5 +1,10 @@
 # PAUMCP
 
+> **Kampüsteki tüm bilgin, kullandığın yapay zeka asistanında var.**
+> Yeni bir uygulama değil. PAUMCP, bilgiye giden yolu kısaltır.
+
+PAUMCP, üniversitenin farklı sistemlerini tek çatıda birleştirmeyi hedefleyen kurumsal MCP projesinin öğrenci odaklı koludur (Ekosistemin Parçası). MCP destekli asistanlar: Claude, Gemini CLI, Codex.
+
 A remote MCP server that lets a student ask Claude about their **own** attendance, grades, deadlines and exam dates. Students sign in with student number and password (OAuth); every tool is read-only and scoped to the signed-in student. No tool accepts a student id.
 
 All data in this repo is fake demo data.
@@ -41,7 +46,9 @@ The demo data is in Turkish (course names, instructors, announcements, calendar,
 
 ## Sponsored suggestions and business model
 
-**Revenue.** The main income is the institutional platform (kurumsal altyapı): universities pay to connect PAUMCP to their student information system, LMS and campus services. Secondary income is advertising from local businesses around campus (restaurants, print shops, bookshops, cafés).
+**Revenue.**
+- **Kurumsal Altyapı** (main income): kurulum, OBS ve EDS entegrasyonu, barındırma ve bakım. The university's goal: öğrenci memnuniyeti ve daha az destek talebi.
+- **Sponsorlu öneriler** (secondary): local businesses around campus, for example Kampüs Burger's 129 TL student menu, a copy shop's 1 TL slide printing, a study café's exam-week discount. Always labelled "Sponsorlu"; no student data is shared.
 
 **How ads work.** Some tools can append up to two offers from local advertisers (tables `advertisers`, `sponsored_offers`), matched by tag:
 
@@ -124,7 +131,7 @@ Run `npm run seed` shortly before the demo, with the server stopped. The seed is
 
 ## Connecting real university systems
 
-The MCP tools only talk to the `CampusDataSource` interface in `src/data/source.ts`. `SqliteDataSource` (`src/data/sqlite.ts`) is the demo implementation. To use qrXedu or another university system, implement the same interface against that system (every method must return only the given student's enrolled courses) and construct it instead of `SqliteDataSource` in both places it is created: `src/app.ts` (the MCP tools) and `src/auth/provider.ts` (student sign-in lookup). Student sign-in currently checks passwords stored in the demo database via `findStudentByNo`; a real deployment would swap that for the university's own authentication.
+The MCP tools only talk to the `CampusDataSource` interface in `src/data/source.ts`. `SqliteDataSource` (`src/data/sqlite.ts`) is the demo implementation. To use the university's OBS, EDS or another campus system, implement the same interface against that system (every method must return only the given student's enrolled courses) and construct it instead of `SqliteDataSource` in both places it is created: `src/app.ts` (the MCP tools) and `src/auth/provider.ts` (student sign-in lookup). Student sign-in currently checks passwords stored in the demo database via `findStudentByNo`; a real deployment would swap that for the university's own authentication.
 
 ### Docker / Coolify
 
