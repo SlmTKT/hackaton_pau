@@ -48,3 +48,8 @@ export interface MenuEntry {
   date: string; meal: "breakfast" | "lunch" | "dinner"; items: string[];
   calories: number | null; vegetarianOption: string | null;
 }
+/** A paid offer from a local business. Contains no student data. */
+export interface SponsoredOffer {
+  id: number; advertiser: string; category: string; address: string; distanceM: number | null;
+  phone: string | null; title: string; details: string; validUntil: string;
+}

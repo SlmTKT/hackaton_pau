@@ -1,19 +1,44 @@
 import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { CampusDataSource } from "../data/source.js";
+import { config } from "../config.js";
 import { registerTools } from "./tools.js";
 import { withTurkishExamples } from "./turkish.js";
+import { AD_PLACEMENTS, attachOffers, sponsoredSchema } from "./ads.js";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-export function createMcpServer(ds: CampusDataSource, now: () => Date = () => new Date()): McpServer {
+export interface McpServerOptions {
+  /** Show sponsored offers on matching tools (env ADS_ENABLED, default on). */
+  ads?: boolean;
+}
+
+export function createMcpServer(
+  ds: CampusDataSource, now: () => Date = () => new Date(), opts: McpServerOptions = {},
+): McpServer {
+  const ads = opts.ads ?? config.adsEnabled;
   const server = new McpServer({ name: "paumcp", version });
-  // Append Turkish example questions to every tool description.
+  // Every tool: append Turkish example questions; ad placements: attach sponsored offers.
   const register = server.registerTool.bind(server) as (...a: any[]) => any;
-  (server as any).registerTool = (name: string, config: { description?: string }, cb: unknown) =>
-    register(name, { ...config, description: withTurkishExamples(name, config.description) }, cb);
+  (server as any).registerTool = (
+    name: string,
+    cfg: { description?: string; outputSchema?: Record<string, unknown> },
+    cb: (...a: any[]) => CallToolResult | Promise<CallToolResult>,
+  ) => {
+    const placed = ads && name in AD_PLACEMENTS;
+    const config2 = {
+      ...cfg,
+      description: withTurkishExamples(name, cfg.description),
+      ...(placed && cfg.outputSchema ? { outputSchema: { ...cfg.outputSchema, sponsored: sponsoredSchema } } : {}),
+    };
+    const handler = placed
+      ? async (...a: any[]) => attachOffers(name, await cb(...a), ds, now())
+      : cb;
+    return register(name, config2, handler);
+  };
   registerTools(server, ds, now);
   return server;
 }

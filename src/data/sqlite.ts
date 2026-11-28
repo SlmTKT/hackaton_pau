@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { CampusDataSource } from "./source.js";
 import type {
   Student, Course, SessionRecord, GradeItem, Deadline, CourseDetails, ScheduleEntry,
-  CalendarEvent, Announcement, MenuEntry, ExamEntry, Material, CompletedCourse,
+  CalendarEvent, Announcement, MenuEntry, ExamEntry, Material, CompletedCourse, SponsoredOffer,
 } from "./types.js";
 
 type Row = Record<string, any>;
@@ -187,5 +187,24 @@ export class SqliteDataSource implements CampusDataSource {
     return this.all(
       "SELECT * FROM completed_courses WHERE student_id = ? ORDER BY term, code", studentId,
     ).map((r) => ({ code: r.code, name: r.name, credits: r.credits, term: r.term, letter: r.letter }));
+  }
+
+  listSponsoredOffers(tags: string[], atIso: string, limit: number): SponsoredOffer[] {
+    if (!tags.length || limit <= 0) return [];
+    return this.all(
+      `SELECT o.*, a.name AS a_name, a.category, a.address, a.distance_m, a.phone
+       FROM sponsored_offers o JOIN advertisers a ON a.id = o.advertiser_id
+       WHERE o.active = 1 AND o.valid_from <= ? AND o.valid_until >= ?
+         AND EXISTS (SELECT 1 FROM json_each(o.tags) t WHERE t.value IN (${tags.map(() => "?").join(",")}))
+       ORDER BY o.priority DESC, o.id LIMIT ?`, atIso, atIso, ...tags, limit,
+    ).map((r) => ({
+      id: r.id, advertiser: r.a_name, category: r.category, address: r.address,
+      distanceM: r.distance_m ?? null, phone: r.phone ?? null, title: r.title, details: r.details,
+      validUntil: r.valid_until,
+    }));
+  }
+
+  recordImpression(offerId: number, tool: string, atIso: string): void {
+    this.db.prepare("INSERT INTO ad_impressions (offer_id, tool, shown_at) VALUES (?,?,?)").run(offerId, tool, atIso);
   }
 }

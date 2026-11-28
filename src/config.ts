@@ -8,6 +8,7 @@ export const config = {
   publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 3000}`,
   dbPath: process.env.DB_PATH ?? "./data/paumcp.db",
   campusTz: process.env.CAMPUS_TZ ?? "Europe/Istanbul",
+  adsEnabled: (process.env.ADS_ENABLED ?? "true").toLowerCase() !== "false",
 };
 
 /** Campus day used by find_free_time (local hours). */

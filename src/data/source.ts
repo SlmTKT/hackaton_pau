@@ -1,6 +1,6 @@
 import type {
   Student, Course, SessionRecord, GradeItem, Deadline, CourseDetails, ScheduleEntry,
-  CalendarEvent, Announcement, MenuEntry, ExamEntry, Material, CompletedCourse,
+  CalendarEvent, Announcement, MenuEntry, ExamEntry, Material, CompletedCourse, SponsoredOffer,
 } from "./types.js";
 
 /**
@@ -31,4 +31,8 @@ export interface CampusDataSource {
   listMaterials(studentId: number, courseId: number, kind?: string): Material[];
   /** The student's own transcript from earlier terms. */
   listCompletedCourses(studentId: number): CompletedCourse[];
+  /** Active offers valid at atIso whose tags include any of `tags`, highest priority first. */
+  listSponsoredOffers(tags: string[], atIso: string, limit: number): SponsoredOffer[];
+  /** Records that an offer was shown by a tool (no student id: impressions are anonymous). */
+  recordImpression(offerId: number, tool: string, atIso: string): void;
 }

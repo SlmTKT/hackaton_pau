@@ -117,6 +117,31 @@ CREATE TABLE IF NOT EXISTS cafeteria_menu (
   calories INTEGER,
   vegetarian_option TEXT
 );
+CREATE TABLE IF NOT EXISTS advertisers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  address TEXT NOT NULL,
+  distance_m INTEGER,
+  phone TEXT
+);
+CREATE TABLE IF NOT EXISTS sponsored_offers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  advertiser_id INTEGER NOT NULL REFERENCES advertisers(id),
+  title TEXT NOT NULL,
+  details TEXT NOT NULL,
+  tags TEXT NOT NULL,
+  priority INTEGER NOT NULL DEFAULT 0,
+  valid_from TEXT NOT NULL,
+  valid_until TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS ad_impressions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer_id INTEGER NOT NULL REFERENCES sponsored_offers(id),
+  tool TEXT NOT NULL,
+  shown_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS oauth_clients (
   client_id TEXT PRIMARY KEY,
   data TEXT NOT NULL

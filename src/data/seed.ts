@@ -229,6 +229,27 @@ export function seed(db: DatabaseSync, now: Date): void {
       insMenu.run(dateAt(d), "dinner", JSON.stringify(LUNCH[(d + 3) % 7]), 850, VEG[(d + 3) % 7]);
     }
 
+    // Local advertisers near campus (Kınıklı) and their sponsored offers. Tags say which tools may show them.
+    const insAdv = db.prepare("INSERT INTO advertisers (name, category, address, distance_m, phone) VALUES (?,?,?,?,?)");
+    const insOffer = db.prepare(
+      "INSERT INTO sponsored_offers (advertiser_id, title, details, tags, priority, valid_from, valid_until) VALUES (?,?,?,?,?,?,?)");
+    const adv = (name: string, category: string, address: string, distance: number, phone: string) =>
+      Number(insAdv.run(name, category, address, distance, phone).lastInsertRowid);
+    const offer = (a: number, title: string, details: string, tags: string[], priority: number, untilDays = 30) =>
+      insOffer.run(a, title, details, JSON.stringify(tags), priority, at(-7), at(untilDays));
+    const pide = adv("Kınıklı Pide Salonu", "restoran", "Kınıklı Mah. Hüseyin Yılmaz Cd. No:12", 450, "0258 211 00 01");
+    const burger = adv("Kampüs Burger", "restoran", "Kınıklı Mah. Üniversite Cd. No:5", 300, "0258 211 00 02");
+    const kebap = adv("Denizli Kebap Evi", "restoran", "Kınıklı Mah. Çamlık Sk. No:3", 800, "0258 211 00 03");
+    const kirtasiye = adv("Kırtasiye Dünyası Fotokopi", "kırtasiye", "Kınıklı Mah. Üniversite Cd. No:9", 250, "0258 211 00 04");
+    const kitabevi = adv("Kampüs Kitabevi", "kitabevi", "Kampüs Çarşısı No:2", 150, "0258 211 00 05");
+    const kahve = adv("Kahve Durağı", "kafe", "Kampüs Çarşısı No:7", 120, "0258 211 00 06");
+    offer(burger, "Öğrenci menüsü 129 TL", "Burger + patates + içecek, öğrenci kimliğiyle her gün 11:00-16:00.", ["food"], 3);
+    offer(pide, "Kıymalı pide + ayran 110 TL", "Öğrenci kimliğiyle %15 indirim, kampüse ücretsiz paket servis.", ["food"], 2);
+    offer(kebap, "Akşam menüsü 2 kişi 300 TL", "Adana veya Urfa, salata ve ayran dahil. Hafta içi 17:00 sonrası.", ["food"], 1);
+    offer(kirtasiye, "Slayt çıktısı sayfası 1 TL", "PDF'i WhatsApp'tan gönder, 10 dakikada hazır. Spiralli cilt 25 TL.", ["printing"], 3);
+    offer(kitabevi, "Ders kitaplarında %20 öğrenci indirimi", "Matematik ve Fizik kaynak kitapları stokta; ikinci el kitap alım satımı.", ["printing", "study"], 2);
+    offer(kahve, "Sınav haftası: 2 kahve 1 fiyatına", "Vize ve final haftalarında 22:00'ye kadar açık, sessiz çalışma alanı.", ["study", "coffee"], 2);
+
     db.exec("COMMIT");
   } catch (e) {
     db.exec("ROLLBACK");

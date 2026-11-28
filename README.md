@@ -39,6 +39,21 @@ All tools are read-only and return only the signed-in student's own data (calend
 
 The demo data is in Turkish (course names, instructors, announcements, calendar, menu), and every tool description includes Turkish example questions such as "Bugün dersim var mı?", so Claude picks the right tool for Turkish questions and answers in Turkish. Course names match without case or accents ("fizik", "FİZİK", "programlamaya giris").
 
+## Sponsored suggestions and business model
+
+**Revenue.** The main income is the institutional platform (kurumsal altyapı): universities pay to connect PAUMCP to their student information system, LMS and campus services. Secondary income is advertising from local businesses around campus (restaurants, print shops, bookshops, cafés).
+
+**How ads work.** Some tools can append up to two offers from local advertisers (tables `advertisers`, `sponsored_offers`), matched by tag:
+
+| Tool | Offer tags | Example |
+|---|---|---|
+| `get_cafeteria_menu` | food | Restaurant student menus near campus |
+| `get_course_materials` | printing | A copy shop that prints the slides |
+| `get_exam_schedule`, `weekly_briefing` | study | Bookshop discounts, a café open late in exam week |
+| `find_free_time` | coffee, food | A café for the free hour |
+
+Offers are always a separate text block starting with **"Sponsorlu"**, plus a `sponsored` field, and never change the student's own data. Grades, attendance, GPA and personal records never carry ads. Advertisers never receive student data: impressions are logged per offer and tool only (`ad_impressions`, no student id). Offers have a priority (paid tier), validity dates and an on/off flag. A university can turn ads off with `ADS_ENABLED=false`.
+
 ## Demo accounts
 
 | Student number | Name | Password |
@@ -68,6 +83,7 @@ The server listens on `PORT` and serves `/mcp`, `/.well-known/...`, `/authorize`
 | `PUBLIC_URL` | `http://localhost:$PORT` | Public HTTPS origin, no trailing path. Used as the OAuth issuer and for the `/mcp` resource URL. |
 | `DB_PATH` | `./data/paumcp.db` | SQLite file (holds campus data and OAuth tokens) |
 | `CAMPUS_TZ` | `Europe/Istanbul` | Campus time zone |
+| `ADS_ENABLED` | `true` | Show sponsored offers on matching tools (`false` turns them off) |
 
 ## Deploy
 
