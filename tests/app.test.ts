@@ -91,10 +91,13 @@ function rpcResult(r: { text: string }): any {
 }
 
 describe("http app", () => {
-  it("GET / says it is running", async () => {
+  it("GET / serves the Turkish landing page with this server's MCP URL", async () => {
     const r = await request(app).get("/");
     expect(r.status).toBe(200);
-    expect(r.text).toContain("PAUMCP is running");
+    expect(r.headers["content-type"]).toMatch(/text\/html/);
+    expect(r.text).toContain('<html lang="tr">');
+    expect(r.text).toContain(`${PUBLIC_URL}/mcp`);
+    expect(r.text).not.toContain("{{MCP_URL}}");
   });
 
   it("serves authorization server metadata with a registration endpoint", async () => {
