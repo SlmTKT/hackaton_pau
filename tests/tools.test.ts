@@ -44,12 +44,12 @@ async function callAs(studentId: number | undefined, name: string, args: Record<
 }
 
 describe("tools", () => {
-  it("lists exactly the seventeen tools, all read-only", async () => {
+  it("lists exactly the eighteen tools, all read-only", async () => {
     const client = await connect(ayseId);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "contact_instructor", "find_free_time", "get_academic_calendar", "get_cafeteria_menu",
-      "get_campus_announcements", "get_course_info", "get_course_materials", "get_exam_schedule",
+      "get_campus_announcements", "get_campus_offers", "get_course_info", "get_course_materials", "get_exam_schedule",
       "get_gpa", "get_my_attendance", "get_my_grades", "get_my_schedule", "get_upcoming_deadlines",
       "list_my_courses", "weekly_briefing", "what_if_grade", "whoami",
     ]);

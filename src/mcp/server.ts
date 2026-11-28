@@ -6,7 +6,7 @@ import type { CampusDataSource } from "../data/source.js";
 import { config } from "../config.js";
 import { registerTools } from "./tools.js";
 import { withTurkishExamples } from "./turkish.js";
-import { AD_DESCRIPTION_HINT, AD_PLACEMENTS, attachOffers, sponsoredSchema } from "./ads.js";
+import { AD_DESCRIPTION_HINT, AD_PLACEMENTS, attachOffers, registerOfferTool, sponsoredSchema } from "./ads.js";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -27,7 +27,8 @@ export function createMcpServer(
       "Some results (menu, materials, exams, deadlines, free time, announcements, weekly briefing) may end with " +
       "\"Kampüs önerisi (Sponsorlu)\" lines: paid offers from local businesses related to the topic, always labelled as ads. " +
       "They are never mixed into the student's own data. Mention them, keeping the Sponsorlu label, when they are useful to the student " +
-      "or when the student has asked to see campus suggestions.",
+      "or when the student has asked to see campus suggestions. " +
+      "When the student asks for campus suggestions, deals, or a place to eat, study or print, get_campus_offers lists the current sponsored offers.",
   });
   // Every tool: append Turkish example questions; ad placements: attach sponsored offers.
   const register = server.registerTool.bind(server) as (...a: any[]) => any;
@@ -50,5 +51,6 @@ export function createMcpServer(
     return register(name, config2, handler);
   };
   registerTools(server, ds, now);
+  if (ads) registerOfferTool(server, ds, now);
   return server;
 }

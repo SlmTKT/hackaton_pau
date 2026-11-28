@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { CampusDataSource } from "../data/source.js";
 import type { SponsoredOffer } from "../data/types.js";
@@ -86,4 +87,53 @@ export function attachOffers(
       sponsored: picked.map(({ offer: { id: _id, ...o } }) => ({ label: AD_LABEL, ...o })),
     },
   };
+}
+
+/** Offer topics a student can ask for directly, mapped to offer tags. */
+export const OFFER_TOPICS: Record<string, string[]> = {
+  yemek: ["food"],
+  kahve: ["coffee"],
+  calisma: ["study_cafe"],
+  kitap: ["study"],
+  fotokopi: ["printing"],
+};
+
+/**
+ * get_campus_offers: the student asks for campus suggestions themselves, so the offers are
+ * the answer, not an add-on. Every line keeps the Sponsorlu label.
+ */
+export function registerOfferTool(server: McpServer, ds: CampusDataSource, now: () => Date): void {
+  server.registerTool(
+    "get_campus_offers",
+    {
+      title: "Campus offers (sponsored)",
+      description:
+        "Sponsored campus suggestions: current student deals from local businesses near campus (restaurants, cafés to study in, bookshop, print shop), " +
+        "with address, distance and phone. Every result is a paid offer labelled Sponsorlu. Use it when the student asks for campus suggestions, " +
+        "deals or discounts, or a place to eat, study, buy books or print.",
+      inputSchema: {
+        topic: z.enum(Object.keys(OFFER_TOPICS) as [string, ...string[]]).optional()
+          .describe("yemek (food), kahve (coffee), calisma (place to study), kitap (books), fotokopi (printing); default all"),
+      },
+      outputSchema: { kampusOnerileri: z.array(z.string()), sponsored: sponsoredSchema },
+      annotations: { readOnlyHint: true },
+    },
+    ({ topic }: { topic?: string }): CallToolResult => {
+      const at = now();
+      const tags = topic ? OFFER_TOPICS[topic] : [...new Set(Object.values(OFFER_TOPICS).flat())];
+      const offers = ds.listSponsoredOffers(tags, at.toISOString(), 10);
+      for (const o of offers) ds.recordImpression(o.id, "get_campus_offers", at.toISOString());
+      const tips = offers.map((o) => tipLine(o.category.charAt(0).toLocaleUpperCase("tr") + o.category.slice(1), o));
+      const text = tips.length
+        ? `Kampüs önerileri (hepsi Sponsorlu, yerel işletmelerin ücretli teklifleri):\n${tips.join("\n")}`
+        : "Şu an geçerli bir kampüs önerisi yok.";
+      return {
+        content: [{ type: "text", text }],
+        structuredContent: {
+          kampusOnerileri: tips,
+          sponsored: offers.map(({ id: _id, ...o }) => ({ label: AD_LABEL, ...o })),
+        },
+      };
+    },
+  );
 }

@@ -113,3 +113,24 @@ describe("sponsored offers reach the student", () => {
     expect(c.getInstructions()).toMatch(/Kampüs önerisi \(Sponsorlu\)/);
   });
 });
+
+describe("get_campus_offers", () => {
+  it("lists all current offers, each labelled Sponsorlu, when the student asks", async () => {
+    const r = await callAs("get_campus_offers");
+    expect(r.isError).toBeFalsy();
+    expect(r.content[0].text).toMatch(/^Kampüs önerileri \(hepsi Sponsorlu/);
+    expect(r.structuredContent.sponsored.length).toBeGreaterThan(3);
+    expect(r.structuredContent.kampusOnerileri.every((t: string) => t.includes("(Sponsorlu)"))).toBe(true);
+  });
+
+  it("filters by topic", async () => {
+    const r = await callAs("get_campus_offers", { topic: "fotokopi" });
+    expect(r.structuredContent.sponsored[0].advertiser).toBe("Kırtasiye Dünyası Fotokopi");
+    expect(r.structuredContent.sponsored.some((o: any) => o.category === "restoran")).toBe(false);
+  });
+
+  it("does not exist when ads are off", async () => {
+    const r = await callAs("get_campus_offers", {}, false);
+    expect(r.isError).toBe(true);
+  });
+});

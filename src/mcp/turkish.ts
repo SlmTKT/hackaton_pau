@@ -20,6 +20,7 @@ export const TURKISH_EXAMPLES: Record<string, string[]> = {
   get_campus_announcements: ["Ders iptal mi?", "Yeni duyuru var mı?"],
   get_academic_calendar: ["Dersten çekilme son günü ne zaman?", "Tatil ne zaman?", "Final haftası ne zaman?"],
   get_cafeteria_menu: ["Bugün yemekte ne var?", "Yarın akşam yemeği ne?"],
+  get_campus_offers: ["Kampüs önerileri neler?", "Kampüse yakın öğrenci indirimi var mı?", "Ders çalışmak için sakin bir yer öner.", "Slaytlarımı nerede bastırabilirim?"],
 };
 
 export function withTurkishExamples(tool: string, description: string | undefined): string | undefined {

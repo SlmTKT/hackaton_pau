@@ -59,6 +59,8 @@ Offers are added at the end of the tool's main text as tips labelled **"💡 Kam
 
 > PAUMCP sonuçlarındaki Sponsorlu kampüs önerilerini de göster.
 
+**Asking directly.** The `get_campus_offers` tool lists all current offers (optionally by topic: yemek, kahve, calisma, kitap, fotokopi). When a student asks "Kampüs önerileri neler?" or "Ders çalışmak için sakin bir yer öner.", Claude calls it and the offers are the answer itself, still labelled Sponsorlu. This is the most reliable way to show them in a demo, with no preference needed. It is not registered when `ADS_ENABLED=false`.
+
 ## Demo accounts
 
 | Student number | Name | Password |
