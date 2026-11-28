@@ -290,7 +290,7 @@ export function registerCampusTools(server: McpServer, ds: CampusDataSource, now
     {
       title: "What-if grade calculator",
       description:
-        "Projects the signed-in student's course average and letter grade if they score the given (hypothetical) marks on named grade items, e.g. 'If I get 70 on the final'. Real scores are used for everything else.",
+        "Projects the signed-in student's course average and letter grade if they score the given (hypothetical) marks on named grade items, e.g. 'If I get 70 on the final'. Real scores are used where they exist; items still ungraded and not given are assumed to score the current average, the same assumption get_my_grades uses.",
       inputSchema: {
         course: z.string().describe("Course code or part of the name"),
         scores: z.array(z.object({
@@ -301,9 +301,11 @@ export function registerCampusTools(server: McpServer, ds: CampusDataSource, now
       outputSchema: {
         courseCode: z.string(), courseName: z.string(),
         items: z.array(z.object({
-          title: z.string(), weight: z.number(), score: z.number().nullable(), maxScore: z.number(), hypothetical: z.boolean(),
+          title: z.string(), weight: z.number(), score: z.number().nullable(), maxScore: z.number(),
+          hypothetical: z.boolean(), assumed: z.boolean(),
         })),
         coveredWeight: z.number(), totalWeight: z.number(), missing: z.array(z.string()),
+        assumedPercent: z.number().nullable(),
         projectedAverage: z.number().nullable(), letter: z.string().nullable(),
         passMark: z.number(), passes: z.boolean().nullable(),
       },
@@ -320,11 +322,10 @@ export function registerCampusTools(server: McpServer, ds: CampusDataSource, now
       }
       const head = r.projectedAverage === null
         ? `${r.courseCode}: no scores to project.`
-        : r.missing.length
-          ? `${r.courseCode} ${r.courseName}: ${num(r.projectedAverage)} average over ${num(r.coveredWeight)}% of the grade (${r.letter}); still unscored: ${r.missing.join(", ")}.`
-          : `${r.courseCode} ${r.courseName}: you would finish with ${num(r.projectedAverage)} (${r.letter}), ${r.passes ? "passing" : "not passing"} (pass mark ${num(r.passMark)}).`;
+        : `${r.courseCode} ${r.courseName}: you would finish with ${num(r.projectedAverage)} (${r.letter}), ${r.passes ? "passing" : "not passing"} (pass mark ${num(r.passMark)}).` +
+          (r.missing.length ? ` Assumes ${r.missing.join(", ")} at your current average of ${num(r.assumedPercent ?? 0)}.` : "");
       const lines = r.items.map((i) =>
-        `  ${i.title} (${num(i.weight)}%): ${i.score === null ? "not scored" : `${num(i.score)}/${num(i.maxScore)}`}${i.hypothetical ? " (what-if)" : ""}`);
+        `  ${i.title} (${num(i.weight)}%): ${i.score === null ? "not scored" : `${num(i.score)}/${num(i.maxScore)}`}${i.hypothetical ? " (what-if)" : i.assumed ? " (assumed)" : ""}`);
       return ok([head, ...lines].join("\n"), { ...r });
     }),
   );

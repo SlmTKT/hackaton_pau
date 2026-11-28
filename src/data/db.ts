@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const SCHEMA_URL = new URL("./schema.sql", import.meta.url);
 
 /** Bump when campus tables change; startup re-seeds demo data when the stored version is older. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Demo campus tables, children first. OAuth tables are not listed, so sign-ins survive a re-seed. */
 export const CAMPUS_TABLES = [

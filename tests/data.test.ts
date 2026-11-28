@@ -85,7 +85,7 @@ describe("deadlines", () => {
   it("filters by kind and course", () => {
     const ayse = ds.findStudentByNo("20230001")!;
     const to = new Date(NOW.getTime() + 60 * DAY).toISOString();
-    expect(ds.listDeadlines(ayse.id, NOW.toISOString(), to, undefined, "exam")).toHaveLength(3);
+    expect(ds.listDeadlines(ayse.id, NOW.toISOString(), to, undefined, "exam")).toHaveLength(6); // 2 x Vize 2 + 4 finals
     const mat = ds.listCourses(ayse.id).find((c) => c.code === "MAT101")!;
     expect(
       ds.listDeadlines(ayse.id, NOW.toISOString(), to, mat.id).every((d) => d.courseCode === "MAT101"),
@@ -98,10 +98,11 @@ describe("grades", () => {
     const ayse = ds.findStudentByNo("20230001")!;
     const mat = ds.listCourses(ayse.id).find((c) => c.code === "MAT101")!;
     const items = ds.listGradeItems(ayse.id, mat.id);
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
+    expect(items.find((i) => i.title === "Vize 2")).toMatchObject({ score: null, weight: 20, kind: "exam" });
     expect(items.find((i) => i.title === "Vize 1")).toMatchObject({ score: 45, weight: 30, kind: "exam" });
     expect(items.find((i) => i.title === "Kısa Sınav 1")!.score).toBe(60);
-    expect(items.find((i) => i.title === "Final")).toMatchObject({ score: null, isFinal: true, weight: 40 });
+    expect(items.find((i) => i.title === "Final")).toMatchObject({ score: null, isFinal: true, weight: 30 });
     expect(items.find((i) => i.title === "Ödev")!.score).toBeNull();
   });
 });
@@ -115,7 +116,7 @@ describe("attendance", () => {
     expect(sessions).toHaveLength(10);
     const past = sessions.filter((s) => s.startsAt < NOW.toISOString());
     const future = sessions.filter((s) => s.startsAt >= NOW.toISOString());
-    expect(past.length).toBe(5);
+    expect(past.length).toBe(6); // weeks -5..0; this week's Wednesday class already happened
     expect(past.every((s) => s.status !== null)).toBe(true);
     expect(future.every((s) => s.status === null)).toBe(true);
     expect(past.filter((s) => s.status === "missed")).toHaveLength(3);

@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { openDb } from "./db.js";
 import { hashPassword } from "../auth/password.js";
 import { config } from "../config.js";
-import { atLocalTime, toLocalText } from "../mcp/time.js";
+import { atLocalTime, toLocalText, weekday } from "../mcp/time.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const TERM = "2026-2027 Güz";
@@ -23,20 +23,20 @@ const INSTRUCTORS = [
   { key: "BIL", name: "Can Şahin", title: "Dr. Öğr. Üyesi", email: "can.sahin@paumcp.example", office: "Mühendislik Fakültesi A-410", hours: "Perşembe 13:00-15:00" },
   { key: "ENG", name: "Sarah Mitchell", title: "Öğr. Gör.", email: "sarah.mitchell@paumcp.example", office: "Yabancı Diller Y-021", hours: "Pazartesi 15:00-16:30" },
 ];
-// shift: days added to the weekly slot so courses meet on different days; hour/len: local start and length.
+// wd: weekday the course meets (0 = Monday ... 4 = Friday); hour/len: local start and length.
 const COURSES = [
-  { code: "MAT101", name: "Matematik I", limit: 4, credits: 4, ects: 6, instructor: "MAT", shift: 0, hour: 10, len: 2, room: "Fen Fakültesi Amfi 1",
+  { code: "MAT101", name: "Matematik I", limit: 4, credits: 4, ects: 6, instructor: "MAT", wd: 1, hour: 10, len: 2, room: "Fen Fakültesi Amfi 1",
     description: "Tek değişkenli fonksiyonlarda limit, türev ve integral." },
-  { code: "FIZ101", name: "Fizik I", limit: 4, credits: 4, ects: 6, instructor: "FIZ", shift: 1, hour: 13, len: 2, room: "Fen Fakültesi Amfi 2",
+  { code: "FIZ101", name: "Fizik I", limit: 4, credits: 4, ects: 6, instructor: "FIZ", wd: 2, hour: 13, len: 2, room: "Fen Fakültesi Amfi 2",
     description: "Mekanik: hareket, kuvvet, enerji ve momentum; haftalık laboratuvar çalışmalarıyla." },
-  { code: "BIL102", name: "Programlamaya Giriş", limit: 3, credits: 3, ects: 5, instructor: "BIL", shift: 2, hour: 9, len: 3, room: "Mühendislik Fakültesi Lab-3",
+  { code: "BIL102", name: "Programlamaya Giriş", limit: 3, credits: 3, ects: 5, instructor: "BIL", wd: 3, hour: 9, len: 3, room: "Mühendislik Fakültesi Lab-3",
     description: "Python ile programlamanın temelleri: veri tipleri, kontrol yapıları, fonksiyonlar ve dosyalar." },
-  { code: "ENG101", name: "Akademik İngilizce", limit: 5, credits: 2, ects: 3, instructor: "ENG", shift: 3, hour: 15, len: 2, room: "Yabancı Diller Y-104",
+  { code: "ENG101", name: "Akademik İngilizce", limit: 5, credits: 2, ects: 3, instructor: "ENG", wd: 4, hour: 15, len: 2, room: "Yabancı Diller Y-104",
     description: "Akademik okuma, yazma ve sunum becerileri." },
 ];
 
-// Attendance for the 5 past sessions (oldest first), keyed "studentNo:courseCode".
-// Anything not listed is fully attended.
+// Attendance for the 5 most recent past sessions (oldest first), keyed "studentNo:courseCode".
+// Older sessions and anything not listed are fully attended.
 const A: Status = "attended", P: Status = "partial", M: Status = "missed";
 const ATTENDANCE: Record<string, Status[]> = {
   "20230001:FIZ101": [M, A, M, P, M],
@@ -45,13 +45,24 @@ const ATTENDANCE: Record<string, Status[]> = {
   "20230003:BIL102": [A, M, A, A, M],
 };
 
-// [title, kind, weight, isFinal]; Vize 1 + Kısa Sınav 1 graded.
+// [title, kind, weight, isFinal]; Vize 1 + Kısa Sınav 1 graded, Vize 2 and Final scheduled.
 const GRADE_ITEMS: [string, string, number, boolean][] = [
   ["Vize 1", "exam", 30, false],
   ["Kısa Sınav 1", "quiz", 10, false],
-  ["Ödev", "assignment", 20, false],
-  ["Final", "exam", 40, true],
+  ["Ödev", "assignment", 10, false],
+  ["Vize 2", "exam", 20, false],
+  ["Final", "exam", 30, true],
 ];
+
+/** Fixed-date public holidays (MM-DD): no classes on these days. */
+const HOLIDAYS: [string, string][] = [
+  ["01-01", "Yılbaşı"], ["04-23", "Ulusal Egemenlik ve Çocuk Bayramı"], ["05-01", "Emek ve Dayanışma Günü"],
+  ["05-19", "Atatürk'ü Anma, Gençlik ve Spor Bayramı"], ["07-15", "Demokrasi ve Milli Birlik Günü"],
+  ["08-30", "Zafer Bayramı"], ["10-29", "Cumhuriyet Bayramı"],
+];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const FIRST_WEEK = -5; // the term's first teaching week, relative to the current week
+const LAST_WEEK = 4; // last teaching week; finals follow
 const SCORES: Record<string, [number, number]> = {
   "20230001:MAT101": [45, 60],
   "20230001:FIZ101": [58, 70],
@@ -73,7 +84,11 @@ export function seed(db: DatabaseSync, now: Date): void {
     atLocalTime(new Date(now.getTime() + days * DAY), h, m, config.campusTz).toISOString();
   const at = (days: number) => new Date(now.getTime() + days * DAY).toISOString(); // graded_at only
   const dueAt = (days: number) => atTime(days, 23, 59); // assignments and projects
-  const examAt = (days: number) => atTime(days, 10, 0); // exams and quizzes
+  // Week-based calendar: day offset of weekday wd (0 = Monday) in week k (0 = the current week).
+  const mondayOffset = -WEEKDAYS.indexOf(weekday(now, config.campusTz));
+  const wk = (k: number, wd: number) => mondayOffset + 7 * k + wd;
+  const localDate = (days: number) => toLocalText(new Date(now.getTime() + days * DAY), config.campusTz).slice(0, 10);
+  const isHoliday = (days: number) => HOLIDAYS.some(([md]) => localDate(days).slice(5) === md);
   db.exec("BEGIN");
   try {
     const insStudent = db.prepare(
@@ -109,19 +124,22 @@ export function seed(db: DatabaseSync, now: Date): void {
       const cid = courseId[c.code];
       for (const s of STUDENTS) insEnroll.run(studentId[s.no], cid);
 
-      // 10 weekly sessions per course, on its own weekday (shift) and hour: 5 past, 5 future.
+      // One weekly session per teaching week on the course's weekday, skipping public holidays.
       const sessionIds: { id: number; past: boolean }[] = [];
-      for (let i = 0; i < 10; i++) {
-        const offset = (i - 4.5) * 7 + c.shift;
-        const start = atTime(offset, c.hour, 0);
-        const end = atTime(offset, c.hour + c.len, 0);
+      for (let k = FIRST_WEEK; k <= LAST_WEEK; k++) {
+        const day = wk(k, c.wd);
+        if (isHoliday(day)) continue;
+        const start = atTime(day, c.hour, 0);
+        const end = atTime(day, c.hour + c.len, 0);
         const id = Number(insSession.run(cid, start, end, c.room).lastInsertRowid);
         sessionIds.push({ id, past: new Date(start).getTime() < now.getTime() });
       }
+      const past = sessionIds.filter((x) => x.past);
       for (const s of STUDENTS) {
-        const pattern = ATTENDANCE[`${s.no}:${c.code}`];
-        sessionIds.filter((x) => x.past).forEach((x, i) =>
-          insAtt.run(x.id, studentId[s.no], pattern?.[i] ?? "attended"));
+        const pattern = ATTENDANCE[`${s.no}:${c.code}`] ?? [];
+        const offset = past.length - pattern.length; // pattern covers the most recent sessions
+        past.forEach((x, i) =>
+          insAtt.run(x.id, studentId[s.no], (i >= offset ? pattern[i - offset] : undefined) ?? "attended"));
       }
 
       GRADE_ITEMS.forEach(([title, kind, weight, isFinal], idx) => {
@@ -138,12 +156,17 @@ export function seed(db: DatabaseSync, now: Date): void {
     const dl = (...a: [number, string, string, string, string | null, string | null, number | null]) =>
       Number(insDl.run(...a).lastInsertRowid);
     const hall = "Mühendislik Fakültesi A-201";
-    dl(courseId.MAT101, "Problem Seti 5", "assignment", dueAt(2), null, "Ders portalından teslim edin", null);
-    dl(courseId.BIL102, "Dönem Projesi", "project", dueAt(9), null, "Laboratuvar oturumunda sunulacak", null);
-    const fizMid = dl(courseId.FIZ101, "Vize 2", "exam", examAt(10), hall, "Öğrenci kimliğinizi getirin", 90);
-    const matMid = dl(courseId.MAT101, "Vize 2", "exam", examAt(12), hall, "Hesap makinesi kullanılamaz", 120);
-    dl(courseId.ENG101, "Kompozisyon 1", "assignment", dueAt(-3), null, null, null);
-    const engFin = dl(courseId.ENG101, "Final Sınavı", "exam", examAt(30), hall, null, 100);
+    const examAt = (k: number, wd: number) => atTime(wk(k, wd), 10, 0);
+    dl(courseId.MAT101, "Problem Seti 5", "assignment", dueAt(wk(1, 0)), null, "Ders portalından teslim edin", null);
+    dl(courseId.BIL102, "Dönem Projesi", "project", dueAt(wk(2, 0)), null, "Laboratuvar oturumunda sunulacak", null);
+    const fizMid = dl(courseId.FIZ101, "Vize 2", "exam", examAt(2, 1), hall, "Öğrenci kimliğinizi getirin", 90);
+    const matMid = dl(courseId.MAT101, "Vize 2", "exam", examAt(2, 3), hall, "Hesap makinesi kullanılamaz", 120);
+    dl(courseId.ENG101, "Kompozisyon 1", "assignment", dueAt(wk(0, 2)), null, null, null);
+    // Final week: the week after the last teaching week, and the one after.
+    const engFin = dl(courseId.ENG101, "Final Sınavı", "exam", examAt(5, 0), hall, null, 100);
+    const matFin = dl(courseId.MAT101, "Final Sınavı", "exam", examAt(5, 2), "Fen Fakültesi Amfi 1", "Hesap makinesi kullanılamaz", 120);
+    const fizFin = dl(courseId.FIZ101, "Final Sınavı", "exam", examAt(5, 4), "Fen Fakültesi Amfi 2", "Öğrenci kimliğinizi getirin", 120);
+    const bilFin = dl(courseId.BIL102, "Final Sınavı", "exam", examAt(6, 1), "Mühendislik Fakültesi Lab-3", "Bilgisayar başında uygulamalı sınav", 150);
 
     // Exam seats (each student sees only their own).
     const insSeat = db.prepare("INSERT INTO exam_seats (deadline_id, student_id, seat) VALUES (?,?,?)");
@@ -151,26 +174,34 @@ export function seed(db: DatabaseSync, now: Date): void {
       insSeat.run(fizMid, studentId[s.no], `B${12 + i * 3}`);
       insSeat.run(matMid, studentId[s.no], `C${4 + i * 5}`);
       insSeat.run(engFin, studentId[s.no], `A${7 + i * 2}`);
+      insSeat.run(matFin, studentId[s.no], `D${3 + i * 4}`);
+      insSeat.run(fizFin, studentId[s.no], `E${10 + i * 2}`);
+      insSeat.run(bilFin, studentId[s.no], `PC-${5 + i}`);
     });
 
     // Course materials, one item per week so far plus extras.
     const insMat = db.prepare(
       "INSERT INTO course_materials (course_id, title, kind, url, week, published_at) VALUES (?,?,?,?,?,?)");
     const TOPICS: Record<string, string[]> = {
-      MAT101: ["Limit", "Süreklilik", "Türev", "Zincir kuralı", "Türev uygulamaları"],
-      FIZ101: ["Kinematik", "Newton yasaları", "İş ve enerji", "Momentum", "Dönme hareketi"],
-      BIL102: ["Değişkenler ve tipler", "Koşullar", "Döngüler", "Fonksiyonlar", "Listeler ve dosyalar"],
-      ENG101: ["Akademik okuma", "Paragraf yapısı", "Kaynak gösterme", "Kompozisyon taslağı", "Sunum"],
+      MAT101: ["Fonksiyonlar", "Limit", "Süreklilik", "Türev", "Zincir kuralı", "Türev uygulamaları", "Optimizasyon", "Belirsiz integral", "Belirli integral", "İntegral uygulamaları"],
+      FIZ101: ["Birimler ve vektörler", "Kinematik", "Newton yasaları", "İş ve enerji", "Momentum", "Dönme hareketi", "Tork", "Kütle çekimi", "Salınımlar", "Akışkanlar"],
+      BIL102: ["Python'a giriş", "Değişkenler ve tipler", "Koşullar", "Döngüler", "Fonksiyonlar", "Listeler ve dosyalar", "Sözlükler", "Hata yakalama", "Modüller", "Proje çalışması"],
+      ENG101: ["Ders tanıtımı", "Akademik okuma", "Paragraf yapısı", "Kaynak gösterme", "Kompozisyon taslağı", "Sunum", "Tartışma", "Özet yazma", "Eleştirel okuma", "Tekrar"],
     };
     for (const c of COURSES) {
-      TOPICS[c.code].forEach((topic, w) => {
-        insMat.run(courseId[c.code], `Hafta ${w + 1}: ${topic}`, "slides",
-          `https://lms.paumcp.example/${c.code.toLowerCase()}/week${w + 1}.pdf`, w + 1, atTime((w - 4.5) * 7 + c.shift, c.hour + c.len, 0));
-      });
+      // Slides go up right after each class that has already happened (none on holidays).
+      for (let k = FIRST_WEEK; k <= LAST_WEEK; k++) {
+        const day = wk(k, c.wd);
+        const posted = atTime(day, c.hour + c.len, 0);
+        if (isHoliday(day) || new Date(posted).getTime() > now.getTime()) continue;
+        const week = k - FIRST_WEEK + 1;
+        insMat.run(courseId[c.code], `Hafta ${week}: ${TOPICS[c.code][week - 1]}`, "slides",
+          `https://lms.paumcp.example/${c.code.toLowerCase()}/week${week}.pdf`, week, posted);
+      }
     }
-    insMat.run(courseId.MAT101, "Vize 2 deneme soruları", "notes", "https://lms.paumcp.example/mat101/midterm2-practice.pdf", 5, atTime(-2, 18, 0));
-    insMat.run(courseId.FIZ101, "Lab 6 föyü", "reading", "https://lms.paumcp.example/fiz101/lab6.pdf", 5, atTime(-2, 16, 0));
-    insMat.run(courseId.BIL102, "Ders kaydı: Listeler ve dosyalar", "video", "https://lms.paumcp.example/bil102/week5-video", 5, atTime(-1, 20, 0));
+    insMat.run(courseId.MAT101, "Vize 2 deneme soruları", "notes", "https://lms.paumcp.example/mat101/midterm2-practice.pdf", -FIRST_WEEK + 1, atTime(-2, 18, 0));
+    insMat.run(courseId.FIZ101, "Lab 6 föyü", "reading", "https://lms.paumcp.example/fiz101/lab6.pdf", -FIRST_WEEK + 1, atTime(-2, 16, 0));
+    insMat.run(courseId.BIL102, "Ders kaydı: Listeler ve dosyalar", "video", "https://lms.paumcp.example/bil102/week6-video", -FIRST_WEEK + 1, atTime(-1, 20, 0));
 
     // Transcripts from earlier terms (2025-2026), for GPA.
     const insDone = db.prepare(
@@ -192,14 +223,18 @@ export function seed(db: DatabaseSync, now: Date): void {
     const dateAt = (days: number) => toLocalText(new Date(now.getTime() + days * DAY), config.campusTz).slice(0, 10);
     const insEvent = db.prepare(
       "INSERT INTO calendar_events (title, kind, starts_on, ends_on, notes) VALUES (?,?,?,?,?)");
-    insEvent.run("Güz dönemi", "term", dateAt(-75), dateAt(45), "Dersler final haftasının son gününe kadar sürer.");
-    insEvent.run("Ders ekle-bırak dönemi", "registration", dateAt(-75), dateAt(-68), "Ders değişiklikleri öğrenci bilgi sistemi üzerinden yapılır.");
-    insEvent.run("Dersten çekilme son günü", "registration", dateAt(5), dateAt(5), "W notuyla dersten çekilmek için son gün.");
-    insEvent.run("Vize haftası", "exam_week", dateAt(8), dateAt(14), null);
-    insEvent.run("Kariyer Günleri", "event", dateAt(6), dateAt(6), "Kongre ve Kültür Merkezi, 10:00-17:00.");
-    insEvent.run("Yılbaşı tatili", "holiday", dateAt(34), dateAt(34), "Ders yapılmayacaktır.");
-    insEvent.run("Final haftası", "exam_week", dateAt(30), dateAt(42), null);
-    insEvent.run("Bahar dönemi ders kayıtları", "registration", dateAt(52), dateAt(56), "Danışman onayı gereklidir.");
+    insEvent.run("Güz dönemi", "term", dateAt(wk(FIRST_WEEK, 0)), dateAt(wk(6, 4)), "Dersler final haftasının son gününe kadar sürer.");
+    insEvent.run("Ders ekle-bırak dönemi", "registration", dateAt(wk(FIRST_WEEK, 0)), dateAt(wk(FIRST_WEEK, 4)), "Ders değişiklikleri öğrenci bilgi sistemi üzerinden yapılır.");
+    insEvent.run("Dersten çekilme son günü", "registration", dateAt(wk(1, 3)), dateAt(wk(1, 3)), "W notuyla dersten çekilmek için son gün.");
+    insEvent.run("Vize haftası", "exam_week", dateAt(wk(2, 0)), dateAt(wk(2, 4)), null);
+    insEvent.run("Kariyer Günleri", "event", dateAt(wk(1, 4)), dateAt(wk(1, 4)), "Kongre ve Kültür Merkezi, 10:00-17:00.");
+    insEvent.run("Final haftası", "exam_week", dateAt(wk(5, 0)), dateAt(wk(6, 4)), null);
+    // Public holidays within a year either side of today.
+    for (let d = -180; d <= 180; d++) {
+      const h = HOLIDAYS.find(([md]) => localDate(d).slice(5) === md);
+      if (h) insEvent.run(h[1], "holiday", dateAt(d), dateAt(d), "Resmi tatil, ders yapılmaz.");
+    }
+    insEvent.run("Bahar dönemi ders kayıtları", "registration", dateAt(wk(8, 0)), dateAt(wk(8, 4)), "Danışman onayı gereklidir.");
 
     // Announcements: campus-wide (course_id NULL) and per course.
     const insAnn = db.prepare(

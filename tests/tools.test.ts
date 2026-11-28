@@ -94,11 +94,11 @@ describe("tools", () => {
     expect(plain.content[0].text).not.toMatch(/\d{2}:\d{2} (missed|attended)/);
   });
 
-  it("grades for MAT101 need 51.9 on the final", async () => {
+  it("grades for MAT101 need 53 on the final", async () => {
     const r = await callAs(ayseId, "get_my_grades", { course: "MAT101" });
-    expect(r.structuredContent.courses[0].requiredOnFinal).toBe(51.9);
+    expect(r.structuredContent.courses[0].requiredOnFinal).toBe(53);
     expect(r.content[0].text).toContain("Vize 1 (exam, 30%): 45/100");
-    expect(r.content[0].text).toContain("Final (exam, 40%): not graded");
+    expect(r.content[0].text).toContain("Final (exam, 30%): not graded");
   });
 
   it("deadlines default window: 4 items, none past, none at +30d", async () => {

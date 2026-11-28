@@ -21,11 +21,21 @@ describe("whatIfGrade", () => {
     expect(r.passes).toBe(true);
     expect(r.missing).toEqual([]);
   });
-  it("lists missing items and leaves passes null when incomplete", () => {
+  it("assumes the current average for unscored items, like get_my_grades", () => {
     const r = whatIfGrade(course, items, [{ item: "Final", score: 70 }]);
+    // Homework assumed at current average 48.75: (1350 + 600 + 975 + 2800) / 100 = 57.25
     expect(r.missing).toEqual(["Homework"]);
+    expect(r.assumedPercent).toBe(48.8);
     expect(r.coveredWeight).toBe(80);
-    expect(r.passes).toBeNull();
+    expect(r.projectedAverage).toBe(57.3);
+    expect(r.passes).toBe(true);
+  });
+  it("agrees with requiredOnFinal: scoring exactly that on the final just passes", () => {
+    // summarizeGrades says 51.9 is needed on the final with Homework at the current average.
+    const just = whatIfGrade(course, items, [{ item: "Final", score: 51.9 }]);
+    const below = whatIfGrade(course, items, [{ item: "Final", score: 51.8 }]);
+    expect(just.passes).toBe(true);
+    expect(below.passes).toBe(false);
   });
   it("rejects unknown items and out-of-range scores", () => {
     expect(() => whatIfGrade(course, items, [{ item: "Midterm 9", score: 1 }])).toThrow(/Items: Midterm 1, Quiz 1, Homework, Final/);
