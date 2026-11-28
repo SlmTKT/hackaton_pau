@@ -74,3 +74,7 @@ Run `npm run seed` shortly before the demo, with the server stopped. The seed is
 ## Connecting real university systems
 
 The MCP tools only talk to the `CampusDataSource` interface in `src/data/source.ts`. `SqliteDataSource` (`src/data/sqlite.ts`) is the demo implementation. To use qrXedu or another university system, implement the same interface against that system (every method must return only the given student's enrolled courses) and construct it instead of `SqliteDataSource` in both places it is created: `src/app.ts` (the MCP tools) and `src/auth/provider.ts` (student sign-in lookup). Student sign-in currently checks passwords stored in the demo database via `findStudentByNo`; a real deployment would swap that for the university's own authentication.
+
+### Docker / Coolify
+
+`Dockerfile` and `docker-compose.yml` run the server with the SQLite file on a `/data` volume. In Coolify, use the Dockerfile build pack (port 3000), add a persistent volume at `/data`, and set `PUBLIC_URL` to the public HTTPS origin (for example `https://paumcp.selimhantokat.com`). Point the Cloudflare Tunnel hostname at the container's port 3000. To re-seed: stop the app, then run `npm run seed` in the container with the same `DB_PATH`.
