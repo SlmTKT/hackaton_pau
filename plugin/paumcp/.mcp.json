@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "paumcp": {
+      "type": "http",
+      "url": "https://YOUR-PAUMCP-HOST/mcp"
+    }
+  }
+}
