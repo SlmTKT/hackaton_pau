@@ -156,7 +156,12 @@ export function seed(db: DatabaseSync, now: Date): void {
     const dl = (...a: [number, string, string, string, string | null, string | null, number | null]) =>
       Number(insDl.run(...a).lastInsertRowid);
     const hall = "Mühendislik Fakültesi A-201";
-    const examAt = (k: number, wd: number) => atTime(wk(k, wd), 10, 0);
+    // Exams never land on a public holiday: slide to the next working weekday.
+    const examAt = (k: number, wd: number) => {
+      let day = wk(k, wd);
+      while (isHoliday(day) || [0, 6].includes(new Date(localDate(day) + "T12:00:00Z").getUTCDay())) day++;
+      return atTime(day, 10, 0);
+    };
     dl(courseId.MAT101, "Problem Seti 5", "assignment", dueAt(wk(1, 0)), null, "Ders portalından teslim edin", null);
     dl(courseId.BIL102, "Dönem Projesi", "project", dueAt(wk(2, 0)), null, "Laboratuvar oturumunda sunulacak", null);
     const fizMid = dl(courseId.FIZ101, "Vize 2", "exam", examAt(2, 1), hall, "Öğrenci kimliğinizi getirin", 90);

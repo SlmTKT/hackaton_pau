@@ -284,3 +284,13 @@ describe("calendar realism", () => {
     expect(r.structuredContent.exams.every((e: any) => e.seat)).toBe(true);
   });
 });
+
+describe("exam dates", () => {
+  it("no exam falls on a public holiday or weekend", async () => {
+    const r = await callAs(ayse, "get_exam_schedule", { to: "2027-02-01" });
+    for (const e of r.structuredContent.exams) {
+      const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", dateStyle: "short" }).format(new Date(e.startsAt ?? e.dueAt));
+      expect(["2026-10-29", "2027-01-01"], `${e.courseCode} ${e.title}`).not.toContain(d);
+    }
+  });
+});

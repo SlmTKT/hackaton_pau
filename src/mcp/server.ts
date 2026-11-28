@@ -5,7 +5,7 @@ import type { CampusDataSource } from "../data/source.js";
 import { config } from "../config.js";
 import { registerTools } from "./tools.js";
 import { withTurkishExamples } from "./turkish.js";
-import { AD_PLACEMENTS, attachOffers, sponsoredSchema } from "./ads.js";
+import { AD_DESCRIPTION_HINT, AD_PLACEMENTS, attachOffers, sponsoredNoteSchema, sponsoredSchema } from "./ads.js";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -31,8 +31,10 @@ export function createMcpServer(
     const placed = ads && name in AD_PLACEMENTS;
     const config2 = {
       ...cfg,
-      description: withTurkishExamples(name, cfg.description),
-      ...(placed && cfg.outputSchema ? { outputSchema: { ...cfg.outputSchema, sponsored: sponsoredSchema } } : {}),
+      description: withTurkishExamples(name, cfg.description) + (placed ? AD_DESCRIPTION_HINT : ""),
+      ...(placed && cfg.outputSchema
+        ? { outputSchema: { ...cfg.outputSchema, sponsored: sponsoredSchema, sponsoredNote: sponsoredNoteSchema } }
+        : {}),
     };
     const handler = placed
       ? async (...a: any[]) => attachOffers(name, await cb(...a), ds, now())

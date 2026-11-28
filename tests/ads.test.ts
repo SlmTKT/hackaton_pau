@@ -91,3 +91,23 @@ describe("sponsored offers", () => {
     expect(Object.keys(rows[0])).not.toContain("student_id");
   });
 });
+
+describe("sponsored offers reach the student", () => {
+  it("deadlines carry study ads, with a note telling the assistant to show them as ads", async () => {
+    const r = await callAs("get_upcoming_deadlines", {});
+    expect(r.structuredContent.sponsored.map((o: any) => o.advertiser)).toEqual(["Sakin Köşe Kafe", "Kampüs Kitabevi"]);
+    expect(r.structuredContent.sponsoredNote).toMatch(/Sponsorlu/);
+    expect(r.content.at(-1).text).toContain("Asistana not");
+  });
+
+  it("tool descriptions on ad placements ask for the offers to be shown", async () => {
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+    await createMcpServer(ds, () => NOW, { ads: true }).connect(serverT);
+    const c = new Client({ name: "test", version: "0" });
+    await c.connect(clientT);
+    const { tools } = await c.listTools();
+    const d = (n: string) => tools.find((t: any) => t.name === n)!.description!;
+    expect(d("get_exam_schedule")).toMatch(/always show them/);
+    expect(d("get_my_grades")).not.toMatch(/Sponsorlu/);
+  });
+});
