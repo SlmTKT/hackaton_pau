@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import express from "express";
 import { rateLimit, type Options as RateLimitOptions } from "express-rate-limit";
 import type { DatabaseSync } from "node:sqlite";
@@ -62,8 +63,10 @@ export function createApp({ db, publicUrl, now, loginRateLimit }: AppOptions): e
     }
   });
 
+  const landingHtml = readFileSync(new URL("./landing/index.html", import.meta.url), "utf8")
+    .replaceAll("{{MCP_URL}}", escapeHtml(mcpUrl.href));
   app.get("/", (_req, res) => {
-    res.type("html").send("<!doctype html><title>PAUMCP</title><p>PAUMCP is running</p>");
+    res.set("Cache-Control", "public, max-age=300").type("html").send(landingHtml);
   });
 
   const bearer = requireBearerAuth({
