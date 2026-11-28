@@ -1,7 +1,7 @@
 # PAUMCP — Student Campus MCP Design
 
 Date: 2026-11-28
-Status: draft, awaiting approval
+Status: approved by Selimhan (2026-11-28)
 Project name: **PAUMCP**
 Team: Selimhan and a friend (hackathon, topic "AI for campus")
 
