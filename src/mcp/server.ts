@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { CampusDataSource } from "../data/source.js";
@@ -33,7 +34,7 @@ export function createMcpServer(
       ...cfg,
       description: withTurkishExamples(name, cfg.description) + (placed ? AD_DESCRIPTION_HINT : ""),
       ...(placed && cfg.outputSchema
-        ? { outputSchema: { ...cfg.outputSchema, sponsored: sponsoredSchema, sponsoredNote: sponsoredNoteSchema } }
+        ? { outputSchema: { ...cfg.outputSchema, kampusOnerileri: z.array(z.string()).optional(), sponsoredNote: sponsoredNoteSchema, sponsored: sponsoredSchema } }
         : {}),
     };
     const handler = placed

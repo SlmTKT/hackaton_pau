@@ -32,11 +32,10 @@ async function callAs(name: string, args: Record<string, unknown> = {}, ads = tr
 }
 
 describe("sponsored offers", () => {
-  it("menu answers carry the two top food offers in a separate, labelled block", async () => {
+  it("menu answers carry the two top food offers as labelled tips at the end of the main text", async () => {
     const r = await callAs("get_cafeteria_menu", { meal: "lunch" });
-    expect(r.content).toHaveLength(2);
-    expect(r.content[0].text).not.toContain("Sponsorlu");
-    expect(r.content[1].text).toMatch(/^Sponsorlu \(reklam/);
+    expect(r.content).toHaveLength(1);
+    expect(r.content[0].text).toMatch(/\n\n💡 Kampüs önerisi \(Sponsorlu\): Yemekhane dışında bir seçenek: Kampüs Burger/);
     expect(r.structuredContent.sponsored.map((o: any) => o.advertiser)).toEqual(["Kampüs Burger", "Kınıklı Pide Salonu"]);
     expect(r.structuredContent.sponsored.every((o: any) => o.label === "Sponsorlu")).toBe(true);
     expect(r.structuredContent.meals[0].meal).toBe("lunch"); // student data untouched
@@ -45,7 +44,7 @@ describe("sponsored offers", () => {
   it("slides answers suggest a print shop", async () => {
     const r = await callAs("get_course_materials", { course: "MAT101", limit: 1 });
     expect(r.structuredContent.sponsored[0]).toMatchObject({ advertiser: "Kırtasiye Dünyası Fotokopi", category: "kırtasiye" });
-    expect(r.content[1].text).toContain("Slayt çıktısı sayfası 1 TL");
+    expect(r.content[0].text).toContain("Slayt çıktısı sayfası 1 TL");
   });
 
   it("study topics suggest a calm café to study in", async () => {
@@ -97,7 +96,9 @@ describe("sponsored offers reach the student", () => {
     const r = await callAs("get_upcoming_deadlines", {});
     expect(r.structuredContent.sponsored.map((o: any) => o.advertiser)).toEqual(["Sakin Köşe Kafe", "Kampüs Kitabevi"]);
     expect(r.structuredContent.sponsoredNote).toMatch(/Sponsorlu/);
-    expect(r.content.at(-1).text).toContain("Asistana not");
+    expect(r.content[0].text).toContain("Kampüs önerisi (Sponsorlu): Ödev ve sınavlara çalışmak için sakin bir yer: Sakin Köşe Kafe");
+    expect(r.content[0].text).toContain("Asistana");
+    expect(r.structuredContent.kampusOnerileri[0]).toMatch(/^💡 Kampüs önerisi \(Sponsorlu\)/);
   });
 
   it("tool descriptions on ad placements ask for the offers to be shown", async () => {
@@ -107,7 +108,7 @@ describe("sponsored offers reach the student", () => {
     await c.connect(clientT);
     const { tools } = await c.listTools();
     const d = (n: string) => tools.find((t: any) => t.name === n)!.description!;
-    expect(d("get_exam_schedule")).toMatch(/always show them/);
+    expect(d("get_exam_schedule")).toMatch(/Always end your answer with these tips/);
     expect(d("get_my_grades")).not.toMatch(/Sponsorlu/);
   });
 });
