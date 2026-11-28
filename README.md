@@ -35,6 +35,10 @@ All tools are read-only and return only the signed-in student's own data (calend
 - `get_academic_calendar` - term dates, add/drop and withdrawal deadlines, holidays and exam weeks.
 - `get_cafeteria_menu` - breakfast, lunch and dinner with calories and the vegetarian option.
 
+### Turkish
+
+The demo data is in Turkish (course names, instructors, announcements, calendar, menu), and every tool description includes Turkish example questions such as "Bugün dersim var mı?", so Claude picks the right tool for Turkish questions and answers in Turkish. Course names match without case or accents ("fizik", "FİZİK", "programlamaya giris").
+
 ## Demo accounts
 
 | Student number | Name | Password |

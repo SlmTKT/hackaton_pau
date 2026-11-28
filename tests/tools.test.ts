@@ -97,7 +97,7 @@ describe("tools", () => {
   it("grades for MAT101 need 51.9 on the final", async () => {
     const r = await callAs(ayseId, "get_my_grades", { course: "MAT101" });
     expect(r.structuredContent.courses[0].requiredOnFinal).toBe(51.9);
-    expect(r.content[0].text).toContain("Midterm 1 (exam, 30%): 45/100");
+    expect(r.content[0].text).toContain("Vize 1 (exam, 30%): 45/100");
     expect(r.content[0].text).toContain("Final (exam, 40%): not graded");
   });
 
@@ -117,7 +117,7 @@ describe("tools", () => {
   it("deadlines filter by kind", async () => {
     const r = await callAs(ayseId, "get_upcoming_deadlines", { kind: "exam" });
     expect(r.structuredContent.deadlines).toHaveLength(2);
-    expect(r.content[0].text).toContain("Midterm 2 (exam) · Mühendislik Fakültesi A-201 · Bring student ID");
+    expect(r.content[0].text).toContain("Vize 2 (exam) · Mühendislik Fakültesi A-201 · Öğrenci kimliğinizi getirin");
   });
 
   it("deadlines reject to < from", async () => {

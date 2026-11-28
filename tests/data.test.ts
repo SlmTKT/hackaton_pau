@@ -42,7 +42,7 @@ describe("enrollment scoping", () => {
   it("never exposes a course the student is not enrolled in", () => {
     const ayse = ds.findStudentByNo("20230001")!;
     const info = db
-      .prepare("INSERT INTO courses (code, name, term, absence_limit) VALUES ('TAR201','History','2026-2027 Fall',3)")
+      .prepare("INSERT INTO courses (code, name, term, absence_limit) VALUES ('TAR201','History','2026-2027 Güz',3)")
       .run();
     const tarId = Number(info.lastInsertRowid);
     db.prepare("INSERT INTO deadlines (course_id, title, kind, due_at) VALUES (?, 'Essay', 'assignment', ?)")
@@ -94,15 +94,15 @@ describe("deadlines", () => {
 });
 
 describe("grades", () => {
-  it("shows Midterm 1 45 and ungraded Final for Ayşe MAT101", () => {
+  it("shows Vize 1 45 and ungraded Final for Ayşe MAT101", () => {
     const ayse = ds.findStudentByNo("20230001")!;
     const mat = ds.listCourses(ayse.id).find((c) => c.code === "MAT101")!;
     const items = ds.listGradeItems(ayse.id, mat.id);
     expect(items).toHaveLength(4);
-    expect(items.find((i) => i.title === "Midterm 1")).toMatchObject({ score: 45, weight: 30, kind: "exam" });
-    expect(items.find((i) => i.title === "Quiz 1")!.score).toBe(60);
+    expect(items.find((i) => i.title === "Vize 1")).toMatchObject({ score: 45, weight: 30, kind: "exam" });
+    expect(items.find((i) => i.title === "Kısa Sınav 1")!.score).toBe(60);
     expect(items.find((i) => i.title === "Final")).toMatchObject({ score: null, isFinal: true, weight: 40 });
-    expect(items.find((i) => i.title === "Homework")!.score).toBeNull();
+    expect(items.find((i) => i.title === "Ödev")!.score).toBeNull();
   });
 });
 

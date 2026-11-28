@@ -40,7 +40,7 @@ const text = (r: any) => r.content[0].text as string;
 /** A course nobody is enrolled in, with data in every new table. */
 function addForeignCourse() {
   const tar = Number(db.prepare(
-    "INSERT INTO courses (code, name, term, absence_limit) VALUES ('TAR201','History','2026-2027 Fall',3)").run().lastInsertRowid);
+    "INSERT INTO courses (code, name, term, absence_limit) VALUES ('TAR201','History','2026-2027 Güz',3)").run().lastInsertRowid);
   db.prepare("INSERT INTO announcements (course_id, title, body, author, published_at) VALUES (?, 'TAR news', 'secret', 'x', ?)")
     .run(tar, new Date(NOW.getTime() - DAY).toISOString());
   db.prepare("INSERT INTO class_sessions (course_id, starts_at, ends_at, room) VALUES (?, ?, ?, 'TAR room')")
@@ -56,13 +56,13 @@ describe("schedule tools", () => {
     expect(r.structuredContent.classes).toHaveLength(4);
     expect(r.structuredContent.next.courseCode).toBe("MAT101");
     expect(r.structuredContent.next.startsAt).toBe("2026-12-01T10:00:00+03:00");
-    expect(text(r)).toContain("Next class: Tue 2026-12-01 10:00-12:00 · MAT101 Calculus I · Fen Fakültesi Amfi 1");
+    expect(text(r)).toContain("Next class: Tue 2026-12-01 10:00-12:00 · MAT101 Matematik I · Fen Fakültesi Amfi 1");
   });
 
   it("get_exam_schedule shows each student's own seat and duration", async () => {
     const a = await callAs(ayse, "get_exam_schedule", { course: "FIZ101" });
     const m = await callAs(mehmet, "get_exam_schedule", { course: "FIZ101" });
-    expect(a.structuredContent.exams[0]).toMatchObject({ title: "Midterm 2", seat: "B12", durationMinutes: 90 });
+    expect(a.structuredContent.exams[0]).toMatchObject({ title: "Vize 2", seat: "B12", durationMinutes: 90 });
     expect(m.structuredContent.exams[0].seat).toBe("B15");
     expect(text(a)).toContain("seat B12");
     expect(text(a)).not.toContain("B15");
@@ -92,15 +92,15 @@ describe("campus tools", () => {
     addForeignCourse();
     const r = await callAs(ayse, "get_campus_announcements");
     const titles = r.structuredContent.announcements.map((a: any) => a.title);
-    expect(titles[0]).toBe("Library open 24/7 during exam weeks");
-    expect(titles).toContain("Lab 6 moved");
+    expect(titles[0]).toBe("Sınav haftalarında kütüphane 7/24 açık");
+    expect(titles).toContain("Lab 6 yeri değişti");
     expect(titles).not.toContain("TAR news");
-    expect(titles).not.toContain("Shuttle schedule change"); // 20 days old
+    expect(titles).not.toContain("Ring saatleri değişti"); // 20 days old
   });
 
   it("get_academic_calendar includes the withdrawal deadline and exam weeks", async () => {
     const r = await callAs(ayse, "get_academic_calendar", { kind: "registration" });
-    expect(text(r)).toContain("2026-12-03 · Course withdrawal deadline");
+    expect(text(r)).toContain("2026-12-03 · Dersten çekilme son günü");
     const all = await callAs(ayse, "get_academic_calendar");
     expect(all.structuredContent.events.map((e: any) => e.kind)).toContain("exam_week");
   });
@@ -109,7 +109,7 @@ describe("campus tools", () => {
 describe("grade tools", () => {
   it("what_if_grade projects the final average and letter", async () => {
     const r = await callAs(ayse, "what_if_grade", {
-      course: "MAT101", scores: [{ item: "Final", score: 70 }, { item: "Homework", score: 80 }],
+      course: "MAT101", scores: [{ item: "Final", score: 70 }, { item: "Ödev", score: 80 }],
     });
     expect(r.structuredContent).toMatchObject({ projectedAverage: 63.5, letter: "DC", passes: true });
   });
@@ -117,7 +117,7 @@ describe("grade tools", () => {
   it("what_if_grade names valid items when one is unknown", async () => {
     const r = await callAs(ayse, "what_if_grade", { course: "MAT101", scores: [{ item: "Finals", score: 70 }] });
     expect(r.isError).toBe(true);
-    expect(text(r)).toContain("Items: Midterm 1, Quiz 1, Homework, Final");
+    expect(text(r)).toContain("Items: Vize 1, Kısa Sınav 1, Ödev, Final");
   });
 
   it("get_gpa uses only the signed-in student's transcript", async () => {
@@ -135,7 +135,7 @@ describe("course tools", () => {
   it("get_course_info shows instructor, office hours and grading", async () => {
     const r = await callAs(ayse, "get_course_info", { course: "FIZ101" });
     const c = r.structuredContent.courses[0];
-    expect(c.instructor).toMatchObject({ name: "Zeynep Arslan", officeHours: "Wed 10:00-12:00" });
+    expect(c.instructor).toMatchObject({ name: "Zeynep Arslan", officeHours: "Çarşamba 10:00-12:00" });
     expect(c.grading.map((g: any) => g.weight)).toEqual([30, 10, 20, 40]);
     expect(text(r)).toContain("zeynep.arslan@paumcp.example");
   });
@@ -143,7 +143,7 @@ describe("course tools", () => {
   it("get_course_materials returns newest first with links", async () => {
     const r = await callAs(ayse, "get_course_materials", { course: "MAT101", limit: 2 });
     expect(r.structuredContent.materials.map((m: any) => m.title))
-      .toEqual(["Midterm 2 practice problems", "Week 5: Applications of derivatives"]);
+      .toEqual(["Vize 2 deneme soruları", "Hafta 5: Türev uygulamaları"]);
     expect(text(r)).toContain("https://lms.paumcp.example/mat101/week5.pdf");
   });
 
@@ -162,7 +162,7 @@ describe("weekly_briefing", () => {
     const r = await callAs(ayse, "weekly_briefing");
     expect(r.structuredContent.attendanceRisks).toEqual([{ courseCode: "FIZ101", remainingAllowed: 0.5 }]);
     expect(r.structuredContent.gradeRisks.map((g: any) => g.courseCode)).toEqual(["MAT101"]);
-    expect(r.structuredContent.deadlines.map((d: any) => d.title)).toEqual(["Problem Set 5"]);
+    expect(r.structuredContent.deadlines.map((d: any) => d.title)).toEqual(["Problem Seti 5"]);
     expect(r.structuredContent.classCount).toBe(4);
     expect(text(r)).toContain("FIZ101: only 0.5 absences left");
     expect(text(r)).toContain("MAT101: you need 51.9 on the final to pass");
@@ -217,5 +217,32 @@ describe("schema upgrade", () => {
     expect((fresh.prepare("SELECT COUNT(*) AS n FROM students").get() as any).n).toBe(0);
     expect((fresh.prepare("SELECT COUNT(*) AS n FROM oauth_clients").get() as any).n).toBe(1);
     fresh.close();
+  });
+});
+
+describe("Turkish", () => {
+  it("every tool description carries Turkish example questions", async () => {
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+    await createMcpServer(ds, () => NOW).connect(serverT);
+    const client = new Client({ name: "test", version: "0" });
+    await client.connect(clientT);
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.description, t.name).toMatch(/Works in Turkish too, e\.g\. "/);
+    expect(tools.find((t) => t.name === "get_my_schedule")!.description).toContain("Bugün dersim var mı?");
+  });
+
+  it("matches Turkish course names regardless of case and accents", async () => {
+    for (const q of ["fizik", "FİZİK", "akademik ingilizce", "Akademik İngilizce", "programlamaya giris"]) {
+      const r = await callAs(ayse, "get_course_info", { course: q });
+      expect(r.isError, q).toBeFalsy();
+      expect(r.structuredContent.courses).toHaveLength(1);
+    }
+  });
+
+  it("seed data is Turkish", async () => {
+    const r = await callAs(ayse, "list_my_courses");
+    expect(r.structuredContent.courses.map((c: any) => c.name)).toEqual(
+      ["Programlamaya Giriş", "Akademik İngilizce", "Fizik I", "Matematik I"]);
+    expect(r.structuredContent.courses[0].term).toBe("2026-2027 Güz");
   });
 });
