@@ -2,7 +2,7 @@
   "mcpServers": {
     "paumcp": {
       "type": "http",
-      "url": "https://YOUR-PAUMCP-HOST/mcp"
+      "url": "https://selimhans-macbook-pro.tail469d52.ts.net/mcp"
     }
   }
 }
