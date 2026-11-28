@@ -1,0 +1,17 @@
+services:
+  paumcp:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      # Must be the exact public HTTPS origin, e.g. https://paumcp.selimhantokat.com
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}
+      DB_PATH: /data/paumcp.db
+      CAMPUS_TZ: Europe/Istanbul
+    volumes:
+      - paumcp-data:/data
+    ports:
+      - "3000:3000"
+
+volumes:
+  paumcp-data:
