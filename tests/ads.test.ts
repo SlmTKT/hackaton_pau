@@ -48,6 +48,19 @@ describe("sponsored offers", () => {
     expect(r.content[1].text).toContain("Slayt çıktısı sayfası 1 TL");
   });
 
+  it("study topics suggest a calm café to study in", async () => {
+    for (const tool of ["get_campus_announcements", "weekly_briefing"]) {
+      const r = await callAs(tool);
+      expect(r.structuredContent.sponsored, tool).toHaveLength(1);
+      expect(r.structuredContent.sponsored[0], tool).toMatchObject({ advertiser: "Sakin Köşe Kafe", category: "kafe" });
+      expect(r.content.at(-1).text, tool).toContain("rahat ve sakin bir ortam");
+    }
+    const exams = await callAs("get_exam_schedule");
+    expect(exams.structuredContent.sponsored.map((o: any) => o.advertiser)).toEqual(["Sakin Köşe Kafe", "Kampüs Kitabevi"]);
+    const slides = await callAs("get_course_materials", { limit: 1 });
+    expect(slides.structuredContent.sponsored.map((o: any) => o.advertiser)).toEqual(["Kırtasiye Dünyası Fotokopi", "Sakin Köşe Kafe"]);
+  });
+
   it("never shows ads on grades, attendance or GPA", async () => {
     for (const tool of ["get_my_grades", "get_my_attendance", "get_gpa", "whoami"]) {
       const r = await callAs(tool);

@@ -243,12 +243,14 @@ export function seed(db: DatabaseSync, now: Date): void {
     const kirtasiye = adv("Kırtasiye Dünyası Fotokopi", "kırtasiye", "Kınıklı Mah. Üniversite Cd. No:9", 250, "0258 211 00 04");
     const kitabevi = adv("Kampüs Kitabevi", "kitabevi", "Kampüs Çarşısı No:2", 150, "0258 211 00 05");
     const kahve = adv("Kahve Durağı", "kafe", "Kampüs Çarşısı No:7", 120, "0258 211 00 06");
+    const sakin = adv("Sakin Köşe Kafe", "kafe", "Kınıklı Mah. Çamlık Sk. No:8", 350, "0258 211 00 07");
     offer(burger, "Öğrenci menüsü 129 TL", "Burger + patates + içecek, öğrenci kimliğiyle her gün 11:00-16:00.", ["food"], 3);
     offer(pide, "Kıymalı pide + ayran 110 TL", "Öğrenci kimliğiyle %15 indirim, kampüse ücretsiz paket servis.", ["food"], 2);
     offer(kebap, "Akşam menüsü 2 kişi 300 TL", "Adana veya Urfa, salata ve ayran dahil. Hafta içi 17:00 sonrası.", ["food"], 1);
     offer(kirtasiye, "Slayt çıktısı sayfası 1 TL", "PDF'i WhatsApp'tan gönder, 10 dakikada hazır. Spiralli cilt 25 TL.", ["printing"], 3);
     offer(kitabevi, "Ders kitaplarında %20 öğrenci indirimi", "Matematik ve Fizik kaynak kitapları stokta; ikinci el kitap alım satımı.", ["printing", "study"], 2);
-    offer(kahve, "Sınav haftası: 2 kahve 1 fiyatına", "Vize ve final haftalarında 22:00'ye kadar açık, sessiz çalışma alanı.", ["study", "coffee"], 2);
+    offer(kahve, "Sınav haftası: 2 kahve 1 fiyatına", "Vize ve final haftalarında 22:00'ye kadar açık, sessiz çalışma alanı.", ["study", "coffee", "study_cafe"], 2);
+    offer(sakin, "Ders çalışmak için rahat ve sakin bir ortam", "Sessiz çalışma salonu, hızlı Wi-Fi ve priz her masada. Öğrencilere sınırsız çay 50 TL, 24:00'e kadar açık.", ["study_cafe"], 3);
 
     db.exec("COMMIT");
   } catch (e) {

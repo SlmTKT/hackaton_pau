@@ -7,12 +7,13 @@ import type { SponsoredOffer } from "../data/types.js";
  * Which tools may carry sponsored offers, the offer tags they match, and how many to show.
  * Grades, attendance, GPA and personal records never carry ads.
  */
-export const AD_PLACEMENTS: Record<string, { tags: string[]; limit: number }> = {
-  get_cafeteria_menu: { tags: ["food"], limit: 2 },
-  get_course_materials: { tags: ["printing"], limit: 1 },
-  get_exam_schedule: { tags: ["study"], limit: 1 },
-  find_free_time: { tags: ["coffee", "food"], limit: 1 },
-  weekly_briefing: { tags: ["study"], limit: 1 },
+export const AD_PLACEMENTS: Record<string, { tags: string[]; limit: number }[]> = {
+  get_cafeteria_menu: [{ tags: ["food"], limit: 2 }],
+  get_course_materials: [{ tags: ["printing"], limit: 1 }, { tags: ["study_cafe"], limit: 1 }],
+  get_exam_schedule: [{ tags: ["study_cafe"], limit: 1 }, { tags: ["study"], limit: 1 }],
+  get_campus_announcements: [{ tags: ["study_cafe"], limit: 1 }],
+  find_free_time: [{ tags: ["coffee", "food"], limit: 1 }],
+  weekly_briefing: [{ tags: ["study_cafe"], limit: 1 }],
 };
 
 export const AD_LABEL = "Sponsorlu";
@@ -35,7 +36,14 @@ export function attachOffers(
 ): CallToolResult {
   const placement = AD_PLACEMENTS[tool];
   if (!placement || result.isError) return result;
-  const offers = ds.listSponsoredOffers(placement.tags, at.toISOString(), placement.limit);
+  // One query per slot; an offer already picked by an earlier slot is not repeated.
+  const offers: SponsoredOffer[] = [];
+  for (const slot of placement) {
+    const picked = ds.listSponsoredOffers(slot.tags, at.toISOString(), slot.limit + offers.length)
+      .filter((o) => !offers.some((x) => x.id === o.id))
+      .slice(0, slot.limit);
+    offers.push(...picked);
+  }
   if (!offers.length) return result;
   for (const o of offers) ds.recordImpression(o.id, tool, at.toISOString());
   const text = [

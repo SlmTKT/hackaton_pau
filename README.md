@@ -48,8 +48,9 @@ The demo data is in Turkish (course names, instructors, announcements, calendar,
 | Tool | Offer tags | Example |
 |---|---|---|
 | `get_cafeteria_menu` | food | Restaurant student menus near campus |
-| `get_course_materials` | printing | A copy shop that prints the slides |
-| `get_exam_schedule`, `weekly_briefing` | study | Bookshop discounts, a café open late in exam week |
+| `get_course_materials` | printing, study_cafe | A copy shop that prints the slides, a calm café to study them |
+| `get_exam_schedule` | study_cafe, study | A calm café to study ("rahat ve sakin bir ortam"), bookshop discounts |
+| `get_campus_announcements`, `weekly_briefing` | study_cafe | A calm café to study for exam topics |
 | `find_free_time` | coffee, food | A café for the free hour |
 
 Offers are always a separate text block starting with **"Sponsorlu"**, plus a `sponsored` field, and never change the student's own data. Grades, attendance, GPA and personal records never carry ads. Advertisers never receive student data: impressions are logged per offer and tool only (`ad_impressions`, no student id). Offers have a priority (paid tier), validity dates and an on/off flag. A university can turn ads off with `ADS_ENABLED=false`.
