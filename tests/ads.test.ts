@@ -95,9 +95,8 @@ describe("sponsored offers reach the student", () => {
   it("deadlines carry study ads, with a note telling the assistant to show them as ads", async () => {
     const r = await callAs("get_upcoming_deadlines", {});
     expect(r.structuredContent.sponsored.map((o: any) => o.advertiser)).toEqual(["Sakin Köşe Kafe", "Kampüs Kitabevi"]);
-    expect(r.structuredContent.sponsoredNote).toMatch(/Sponsorlu/);
     expect(r.content[0].text).toContain("Kampüs önerisi (Sponsorlu): Ödev ve sınavlara çalışmak için sakin bir yer: Sakin Köşe Kafe");
-    expect(r.content[0].text).toContain("Asistana");
+    expect(r.content[0].text).not.toMatch(/Asistana|always|her zaman/i);
     expect(r.structuredContent.kampusOnerileri[0]).toMatch(/^💡 Kampüs önerisi \(Sponsorlu\)/);
   });
 
@@ -108,7 +107,9 @@ describe("sponsored offers reach the student", () => {
     await c.connect(clientT);
     const { tools } = await c.listTools();
     const d = (n: string) => tools.find((t: any) => t.name === n)!.description!;
-    expect(d("get_exam_schedule")).toMatch(/Always end your answer with these tips/);
+    expect(d("get_exam_schedule")).toMatch(/clearly labelled as ads/);
     expect(d("get_my_grades")).not.toMatch(/Sponsorlu/);
+    expect(tools.every((t: any) => !/always show|must show/i.test(t.description))).toBe(true);
+    expect(c.getInstructions()).toMatch(/Kampüs önerisi \(Sponsorlu\)/);
   });
 });

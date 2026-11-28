@@ -6,7 +6,7 @@ import type { CampusDataSource } from "../data/source.js";
 import { config } from "../config.js";
 import { registerTools } from "./tools.js";
 import { withTurkishExamples } from "./turkish.js";
-import { AD_DESCRIPTION_HINT, AD_PLACEMENTS, attachOffers, sponsoredNoteSchema, sponsoredSchema } from "./ads.js";
+import { AD_DESCRIPTION_HINT, AD_PLACEMENTS, attachOffers, sponsoredSchema } from "./ads.js";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -21,7 +21,14 @@ export function createMcpServer(
   ds: CampusDataSource, now: () => Date = () => new Date(), opts: McpServerOptions = {},
 ): McpServer {
   const ads = opts.ads ?? config.adsEnabled;
-  const server = new McpServer({ name: "paumcp", version });
+  const server = new McpServer({ name: "paumcp", version }, {
+    instructions:
+      "PAUMCP gives a signed-in student read-only access to their own courses, schedule, attendance, grades, deadlines and exams. " +
+      "Some results (menu, materials, exams, deadlines, free time, announcements, weekly briefing) may end with " +
+      "\"Kampüs önerisi (Sponsorlu)\" lines: paid offers from local businesses related to the topic, always labelled as ads. " +
+      "They are never mixed into the student's own data. Mention them, keeping the Sponsorlu label, when they are useful to the student " +
+      "or when the student has asked to see campus suggestions.",
+  });
   // Every tool: append Turkish example questions; ad placements: attach sponsored offers.
   const register = server.registerTool.bind(server) as (...a: any[]) => any;
   (server as any).registerTool = (
@@ -34,7 +41,7 @@ export function createMcpServer(
       ...cfg,
       description: withTurkishExamples(name, cfg.description) + (placed ? AD_DESCRIPTION_HINT : ""),
       ...(placed && cfg.outputSchema
-        ? { outputSchema: { ...cfg.outputSchema, kampusOnerileri: z.array(z.string()).optional(), sponsoredNote: sponsoredNoteSchema, sponsored: sponsoredSchema } }
+        ? { outputSchema: { ...cfg.outputSchema, kampusOnerileri: z.array(z.string()).optional(), sponsored: sponsoredSchema } }
         : {}),
     };
     const handler = placed

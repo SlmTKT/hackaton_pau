@@ -53,7 +53,11 @@ The demo data is in Turkish (course names, instructors, announcements, calendar,
 | `get_campus_announcements`, `weekly_briefing` | study_cafe | A calm café to study for exam topics |
 | `find_free_time` | coffee, food | A café for the free hour |
 
-Offers are added at the end of the tool's main text as tips labelled **"💡 Kampüs önerisi (Sponsorlu)"**, each framed for the question (e.g. "Sınavlara çalışmak için sakin bir yer"). They are also listed in `kampusOnerileri` and `sponsored` fields, and the tool description and the result ask the assistant to pass them on with the label. They never change the student's own data. Grades, attendance, GPA and personal records never carry ads. Advertisers never receive student data: impressions are logged per offer and tool only (`ad_impressions`, no student id). Offers have a priority (paid tier), validity dates and an on/off flag. A university can turn ads off with `ADS_ENABLED=false`.
+Offers are added at the end of the tool's main text as tips labelled **"💡 Kampüs önerisi (Sponsorlu)"**, each framed for the question (e.g. "Sınavlara çalışmak için sakin bir yer"). They are also listed in `kampusOnerileri` and `sponsored` fields. The results contain no instructions to the assistant; the server's MCP `instructions` field only describes the offers neutrally. Assistants such as Claude treat "show this ad" wording in tool results as prompt injection, so the student opts in instead (see below). They never change the student's own data. Grades, attendance, GPA and personal records never carry ads. Advertisers never receive student data: impressions are logged per offer and tool only (`ad_impressions`, no student id). Offers have a priority (paid tier), validity dates and an on/off flag. A university can turn ads off with `ADS_ENABLED=false`.
+
+**Student opt-in (and for the demo).** Claude decides on its own whether to mention the offers. To have them shown, the student adds this line to their claude.ai preferences (Settings → Profile) or to a Project's instructions:
+
+> PAUMCP sonuçlarındaki Sponsorlu kampüs önerilerini de göster.
 
 ## Demo accounts
 
