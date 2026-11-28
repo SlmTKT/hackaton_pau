@@ -18,11 +18,13 @@ beforeEach(() => {
 });
 
 describe("password", () => {
-  it("verifies the seeded password and rejects a wrong one", () => {
+  it("verifies the seeded password and rejects a wrong one (async)", async () => {
     const s = ds.findStudentByNo("20230001")!;
-    expect(verifyPassword("paumcp2026", s.passwordHash)).toBe(true);
-    expect(verifyPassword("wrong", s.passwordHash)).toBe(false);
-    expect(verifyPassword("paumcp2026", "garbage")).toBe(false);
+    const pending = verifyPassword("paumcp2026", s.passwordHash);
+    expect(pending).toBeInstanceOf(Promise);
+    expect(await pending).toBe(true);
+    expect(await verifyPassword("wrong", s.passwordHash)).toBe(false);
+    expect(await verifyPassword("paumcp2026", "garbage")).toBe(false);
   });
   it("returns undefined for an unknown student number", () => {
     expect(ds.findStudentByNo("99999999")).toBeUndefined();

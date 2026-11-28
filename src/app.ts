@@ -1,4 +1,5 @@
 import express from "express";
+import { rateLimit, type Options as RateLimitOptions } from "express-rate-limit";
 import type { DatabaseSync } from "node:sqlite";
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
@@ -13,9 +14,11 @@ export type AppOptions = {
   publicUrl: string;
   /** Clock for the MCP tools (deadline windows, past/future sessions). OAuth expiry uses the real clock. */
   now?: () => Date;
+  /** Overrides for the POST /login limiter. Default: 10 attempts per 15 minutes per IP. */
+  loginRateLimit?: Partial<RateLimitOptions>;
 };
 
-export function createApp({ db, publicUrl, now }: AppOptions): express.Express {
+export function createApp({ db, publicUrl, now, loginRateLimit }: AppOptions): express.Express {
   const base = publicUrl.replace(/\/+$/, "");
   const mcpUrl = new URL(`${base}/mcp`);
   const provider = new PaumcpOAuthProvider(db);
@@ -30,7 +33,16 @@ export function createApp({ db, publicUrl, now }: AppOptions): express.Express {
     resourceName: "PAUMCP",
   }));
 
-  app.post("/login", express.urlencoded({ extended: false }), (req, res) => {
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: "Too many sign-in attempts. Please wait a few minutes and try again.",
+    ...loginRateLimit,
+  });
+
+  app.post("/login", loginLimiter, express.urlencoded({ extended: false }), async (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const str = (k: string) => (typeof body[k] === "string" ? (body[k] as string) : undefined);
     const form: LoginForm = {
@@ -38,7 +50,7 @@ export function createApp({ db, publicUrl, now }: AppOptions): express.Express {
       code_challenge: str("code_challenge"), scopes: str("scopes"),
       student_no: str("student_no"), password: str("password"),
     };
-    const result = provider.login(form);
+    const result = await provider.login(form);
     res.setHeader("Cache-Control", "no-store");
     if (result.kind === "redirect") {
       res.redirect(302, result.location);

@@ -73,7 +73,7 @@ export class PaumcpOAuthProvider implements OAuthServerProvider {
   }
 
   /** Handles the sign-in form. Re-validates client and redirect_uri before issuing a code. */
-  login(form: LoginForm): LoginResult {
+  async login(form: LoginForm): Promise<LoginResult> {
     const clientId = form.client_id ?? "";
     const redirectUri = form.redirect_uri ?? "";
     const client = clientId ? this.clientsStore.getClient(clientId) : undefined;
@@ -84,7 +84,7 @@ export class PaumcpOAuthProvider implements OAuthServerProvider {
     if (!form.code_challenge) return { kind: "bad_request", message: "Missing code_challenge." };
 
     const student = form.student_no ? this.ds.findStudentByNo(form.student_no.trim()) : undefined;
-    const ok = student !== undefined && verifyPassword(form.password ?? "", student.passwordHash);
+    const ok = student !== undefined && (await verifyPassword(form.password ?? "", student.passwordHash));
     if (!student || !ok) {
       return {
         kind: "page", status: 401,

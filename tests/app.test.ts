@@ -219,6 +219,24 @@ describe("http app", () => {
     expect((await refresh()).status).toBe(400);
   });
 
+  it("rate-limits POST /login per client: the (N+1)th attempt gets 429", async () => {
+    const limited = createApp({ db, publicUrl: PUBLIC_URL, now: () => NOW, loginRateLimit: { limit: 3 } });
+    const attempt = () => request(limited).post("/login").type("form").send({
+      client_id: "nope", redirect_uri: CALLBACK, state: "s", code_challenge: "c",
+      student_no: "20230001", password: "guess",
+    });
+    for (let i = 0; i < 3; i++) expect((await attempt()).status).not.toBe(429);
+    const blocked = await attempt();
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.location).toBeUndefined();
+  });
+
+  it("POST /login allows 10 attempts per window by default", async () => {
+    const attempt = () => request(app).post("/login").type("form").send({ client_id: "nope" });
+    for (let i = 0; i < 10; i++) expect((await attempt()).status).toBe(400);
+    expect((await attempt()).status).toBe(429);
+  });
+
   it("GET and DELETE /mcp → 405", async () => {
     expect((await request(app).get("/mcp")).status).toBe(405);
     expect((await request(app).delete("/mcp")).status).toBe(405);
