@@ -84,6 +84,12 @@ async function callTool(token: string | undefined, name: string, args: Record<st
   return req.send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
 }
 
+/** Pulls the JSON-RPC result out of a (possibly SSE-framed) /mcp response body. */
+function rpcResult(r: { text: string }): any {
+  const data = r.text.split("\n").find((l) => l.startsWith("data:"));
+  return JSON.parse(data ? data.slice(5) : r.text).result;
+}
+
 describe("http app", () => {
   it("GET / says it is running", async () => {
     const r = await request(app).get("/");
@@ -116,6 +122,7 @@ describe("http app", () => {
     expect(r.text).toContain("Claude &lt;test&gt; wants to read your attendance, grades and deadlines. It cannot change anything.");
     expect(r.text).toContain("Allow");
     expect(r.text).toContain("İzin ver");
+    expect(r.text).toContain("Demo accounts: 20230001 / paumcp2026");
     expect(r.text).not.toContain("<script>x</script>");
   });
 
@@ -140,6 +147,14 @@ describe("http app", () => {
     const grades = await callTool(tokens.access_token, "get_my_grades");
     expect(grades.text).toContain("MAT101");
     expect(grades.text).not.toContain('"isError":true');
+    // Mehmet's own figures, not Ayşe's
+    const mat = rpcResult(grades).structuredContent.courses.find((c: any) => c.courseCode === "MAT101");
+    expect(mat.currentAverage).toBe(84);
+    const att = await callTool(tokens.access_token, "get_my_attendance", { course: "FIZ101" });
+    expect(rpcResult(att).structuredContent.courses[0].atRisk).toBe(false);
+    const { tokens: ayse } = await signIn("20230001");
+    const ayseGrades = await callTool(ayse.access_token, "get_my_grades", { course: "MAT101" });
+    expect(rpcResult(ayseGrades).structuredContent.courses[0].currentAverage).toBe(48.8);
   });
 
   it("wrong password re-renders the page with a generic error and issues no code", async () => {
@@ -231,10 +246,29 @@ describe("http app", () => {
     expect(blocked.headers.location).toBeUndefined();
   });
 
-  it("POST /login allows 10 attempts per window by default", async () => {
+  it("POST /login allows 20 failed attempts per window by default", async () => {
     const attempt = () => request(app).post("/login").type("form").send({ client_id: "nope" });
-    for (let i = 0; i < 10; i++) expect((await attempt()).status).toBe(400);
+    for (let i = 0; i < 20; i++) expect((await attempt()).status).toBe(400);
     expect((await attempt()).status).toBe(429);
+  });
+
+  it("successful sign-ins do not count towards the limit (shared venue IP)", async () => {
+    const limited = createApp({ db, publicUrl: PUBLIC_URL, now: () => NOW, loginRateLimit: { limit: 2 } });
+    const clientId = (await request(limited).post("/register")
+      .send({ redirect_uris: [CALLBACK], token_endpoint_auth_method: "none", client_name: "c" })).body.client_id;
+    const good = () => request(limited).post("/login").type("form").send({
+      client_id: clientId, redirect_uri: CALLBACK, state: "s", code_challenge: "c", scopes: "",
+      student_no: "20230001", password: PASSWORD,
+    });
+    for (let i = 0; i < 5; i++) expect((await good()).status).toBe(302);
+    // failed attempts are still limited
+    const bad = () => request(limited).post("/login").type("form").send({
+      client_id: clientId, redirect_uri: CALLBACK, state: "s", code_challenge: "c", scopes: "",
+      student_no: "20230001", password: "nope",
+    });
+    expect((await bad()).status).toBe(401);
+    expect((await bad()).status).toBe(401);
+    expect((await bad()).status).toBe(429);
   });
 
   it("GET and DELETE /mcp → 405", async () => {

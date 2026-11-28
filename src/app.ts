@@ -14,7 +14,7 @@ export type AppOptions = {
   publicUrl: string;
   /** Clock for the MCP tools (deadline windows, past/future sessions). OAuth expiry uses the real clock. */
   now?: () => Date;
-  /** Overrides for the POST /login limiter. Default: 10 attempts per 15 minutes per IP. */
+  /** Overrides for the POST /login limiter. Default: 20 failed attempts per 15 minutes per IP (successful sign-ins don't count). */
   loginRateLimit?: Partial<RateLimitOptions>;
 };
 
@@ -35,7 +35,8 @@ export function createApp({ db, publicUrl, now, loginRateLimit }: AppOptions): e
 
   const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 10,
+    limit: 20,
+    skipSuccessfulRequests: true, // a 302 redirect is a success; judges share one venue IP
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: "Too many sign-in attempts. Please wait a few minutes and try again.",

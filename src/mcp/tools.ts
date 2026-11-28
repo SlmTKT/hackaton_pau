@@ -101,18 +101,19 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
       const courses = pickCourses(studentId, args.course);
       if ("error" in courses) return fail(courses.error);
       const at = now();
+      const lines: string[] = [];
       const summaries = courses.map((c) => {
         const { sessions, ...rest } = summarizeAttendance(c, ds.listSessions(studentId, c.id), at);
-        return args.include_sessions
-          ? { ...rest, sessions: sessions.map((s) => ({ ...s, startsAt: toIsoLocal(new Date(s.startsAt)) })) }
-          : rest;
+        lines.push(
+          `${rest.courseCode} ${rest.courseName}: missed ${rest.missed}, partial ${rest.partial} of ${rest.sessionsSoFar} sessions so far; ${num(rest.remainingAllowed)} absences left${rest.atRisk ? " (AT RISK)" : ""}.`,
+        );
+        if (args.include_sessions) {
+          for (const s of sessions) lines.push(`  ${toLocalText(new Date(s.startsAt))} ${s.status}`);
+          return { ...rest, sessions: sessions.map((s) => ({ ...s, startsAt: toIsoLocal(new Date(s.startsAt)) })) };
+        }
+        return rest;
       });
-      const text = summaries
-        .map(
-          (s) =>
-            `${s.courseCode} ${s.courseName}: missed ${s.missed}, partial ${s.partial} of ${s.sessionsSoFar} sessions so far; ${num(s.remainingAllowed)} absences left${s.atRisk ? " (AT RISK)" : ""}.`,
-        )
-        .join("\n");
+      const text = lines.join("\n");
       return ok(text || "No courses.", { courses: summaries });
     }),
   );
@@ -160,7 +161,10 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
             final_graded: "final already graded",
             no_final: "no final exam",
           }[s.finalStatus];
-          return `${s.courseCode} ${s.courseName}: ${avg}; ${fin}.`;
+          const items = s.items.map(
+            (i) => `  ${i.title} (${i.kind}, ${num(i.weight)}%): ${i.score === null ? "not graded" : `${num(i.score)}/${num(i.maxScore)}`}`,
+          );
+          return [`${s.courseCode} ${s.courseName}: ${avg}; ${fin}.`, ...items].join("\n");
         })
         .join("\n");
       return ok(text || "No courses.", { courses: summaries });
@@ -229,7 +233,13 @@ function deadlineResult(
 ): CallToolResult {
   const deadlines = rows.map((d) => ({ ...d, dueAt: toIsoLocal(new Date(d.dueAt)) }));
   const text = rows.length
-    ? rows.map((d) => `${toLocalText(new Date(d.dueAt))} · ${d.courseCode} · ${d.title} (${d.kind})`).join("\n")
+    ? rows
+        .map((d) =>
+          [`${toLocalText(new Date(d.dueAt))} · ${d.courseCode} · ${d.title} (${d.kind})`, d.location, d.notes]
+            .filter((x): x is string => Boolean(x))
+            .join(" · "),
+        )
+        .join("\n")
     : `No deadlines between ${toLocalText(from)} and ${toLocalText(to)}.`;
   return ok(text, { from: toIsoLocal(from), to: toIsoLocal(to), deadlines });
 }

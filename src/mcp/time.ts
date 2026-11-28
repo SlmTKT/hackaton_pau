@@ -42,6 +42,12 @@ function wallToDate(y: number, mo: number, d: number, h: number, mi: number, s: 
   return new Date(t);
 }
 
+/** The instant at wall-clock h:mm (on the same local calendar day as d) in tz. */
+export function atLocalTime(d: Date, h: number, mi: number, tz = config.campusTz): Date {
+  const p = parts(d, tz);
+  return wallToDate(+p.year, +p.month, +p.day, h, mi, 0, tz);
+}
+
 /**
  * Parses an ISO date or datetime. Date-only → start/end of day in tz.
  * Datetimes without an offset are read as campus-local time.

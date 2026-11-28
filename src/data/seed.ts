@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { openDb } from "./db.js";
 import { hashPassword } from "../auth/password.js";
 import { config } from "../config.js";
+import { atLocalTime } from "../mcp/time.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const TERM = "2026-2027 Fall";
@@ -33,9 +34,9 @@ const ATTENDANCE: Record<string, Status[]> = {
   "20230003:BIL102": [A, M, A, A, M],
 };
 
-// [title, kind, weight, isFinal]; Midterm + Quiz graded.
+// [title, kind, weight, isFinal]; Midterm 1 + Quiz 1 graded.
 const GRADE_ITEMS: [string, string, number, boolean][] = [
-  ["Midterm", "exam", 30, false],
+  ["Midterm 1", "exam", 30, false],
   ["Quiz 1", "quiz", 10, false],
   ["Homework", "assignment", 20, false],
   ["Final", "exam", 40, true],
@@ -56,7 +57,13 @@ const SCORES: Record<string, [number, number]> = {
 };
 
 export function seed(db: DatabaseSync, now: Date): void {
-  const at = (days: number) => new Date(now.getTime() + days * DAY).toISOString();
+  // Day offsets from `now`, snapped to a realistic campus wall-clock time (Europe/Istanbul by default).
+  const atTime = (days: number, h: number, m: number) =>
+    atLocalTime(new Date(now.getTime() + days * DAY), h, m, config.campusTz).toISOString();
+  const at = (days: number) => new Date(now.getTime() + days * DAY).toISOString(); // graded_at only
+  const classAt = (days: number) => atTime(days, 10, 0);
+  const dueAt = (days: number) => atTime(days, 23, 59); // assignments and projects
+  const examAt = (days: number) => atTime(days, 10, 0); // exams and quizzes
   db.exec("BEGIN");
   try {
     const insStudent = db.prepare(
@@ -88,7 +95,7 @@ export function seed(db: DatabaseSync, now: Date): void {
       const sessionIds: { id: number; past: boolean }[] = [];
       for (let i = 0; i < 10; i++) {
         const offset = (i - 4.5) * 7;
-        const id = Number(insSession.run(cid, at(offset)).lastInsertRowid);
+        const id = Number(insSession.run(cid, classAt(offset)).lastInsertRowid);
         sessionIds.push({ id, past: offset < 0 });
       }
       for (const s of STUDENTS) {
@@ -109,12 +116,12 @@ export function seed(db: DatabaseSync, now: Date): void {
     const insDl = db.prepare(
       "INSERT INTO deadlines (course_id, title, kind, due_at, location, notes) VALUES (?,?,?,?,?,?)");
     const hall = "Mühendislik Fakültesi A-201";
-    insDl.run(courseId.MAT101, "Problem Set 5", "assignment", at(2), null, "Submit via the course portal");
-    insDl.run(courseId.BIL102, "Course Project", "project", at(9), null, "Demo in lab session");
-    insDl.run(courseId.FIZ101, "Midterm Exam", "exam", at(10), hall, "Bring student ID");
-    insDl.run(courseId.MAT101, "Midterm Exam", "exam", at(12), hall, "Calculators not allowed");
-    insDl.run(courseId.ENG101, "Essay 1", "assignment", at(-3), null, null);
-    insDl.run(courseId.ENG101, "Final Exam", "exam", at(30), hall, null);
+    insDl.run(courseId.MAT101, "Problem Set 5", "assignment", dueAt(2), null, "Submit via the course portal");
+    insDl.run(courseId.BIL102, "Course Project", "project", dueAt(9), null, "Demo in lab session");
+    insDl.run(courseId.FIZ101, "Midterm 2", "exam", examAt(10), hall, "Bring student ID");
+    insDl.run(courseId.MAT101, "Midterm 2", "exam", examAt(12), hall, "Calculators not allowed");
+    insDl.run(courseId.ENG101, "Essay 1", "assignment", dueAt(-3), null, null);
+    insDl.run(courseId.ENG101, "Final Exam", "exam", examAt(30), hall, null);
 
     db.exec("COMMIT");
   } catch (e) {

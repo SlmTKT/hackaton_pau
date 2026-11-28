@@ -31,6 +31,7 @@ export function renderLoginPage(p: LoginPageParams): string {
   input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; font-size: 1rem; border: 1px solid #a8a29e; border-radius: 6px; }
   button { margin-top: 20px; width: 100%; padding: 10px; font-size: 1rem; background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
   button small { display: block; opacity: .85; }
+  .hint { color: #78716c; font-size: .85rem; margin: 16px 0 0; text-align: center; }
   .error { color: #b91c1c; font-weight: 600; }
 </style>
 </head>
@@ -51,6 +52,7 @@ ${hidden("scopes", (p.scopes ?? []).join(" "))}
 <input type="password" id="password" name="password" autocomplete="current-password" required>
 <button type="submit">Allow<small>İzin ver</small></button>
 </form>
+<p class="hint">Demo accounts: 20230001 / paumcp2026</p>
 </main>
 </body>
 </html>`;

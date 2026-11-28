@@ -81,9 +81,21 @@ describe("tools", () => {
     expect(s[0].startsAt).toMatch(/\+03:00$/);
   });
 
+  it("attendance text lists each session when requested", async () => {
+    const r = await callAs(ayseId, "get_my_attendance", { course: "FIZ101", include_sessions: true });
+    const text = r.content[0].text as string;
+    expect(text).toMatch(/\d{4}-\d{2}-\d{2} 10:00 missed/);
+    expect(text).toContain("attended");
+    expect(text).toContain("partial");
+    const plain = await callAs(ayseId, "get_my_attendance", { course: "FIZ101" });
+    expect(plain.content[0].text).not.toMatch(/\d{2}:\d{2} (missed|attended)/);
+  });
+
   it("grades for MAT101 need 51.9 on the final", async () => {
     const r = await callAs(ayseId, "get_my_grades", { course: "MAT101" });
     expect(r.structuredContent.courses[0].requiredOnFinal).toBe(51.9);
+    expect(r.content[0].text).toContain("Midterm 1 (exam, 30%): 45/100");
+    expect(r.content[0].text).toContain("Final (exam, 40%): not graded");
   });
 
   it("deadlines default window: 4 items, none past, none at +30d", async () => {
@@ -102,6 +114,7 @@ describe("tools", () => {
   it("deadlines filter by kind", async () => {
     const r = await callAs(ayseId, "get_upcoming_deadlines", { kind: "exam" });
     expect(r.structuredContent.deadlines).toHaveLength(2);
+    expect(r.content[0].text).toContain("Midterm 2 (exam) · Mühendislik Fakültesi A-201 · Bring student ID");
   });
 
   it("deadlines reject to < from", async () => {

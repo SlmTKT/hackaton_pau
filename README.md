@@ -67,6 +67,10 @@ This should return 200 with JSON metadata whose URLs start with `PUBLIC_URL`.
 
 `plugin/paumcp` bundles the connector and a `campus-assistant` skill that tells Claude to use the tools instead of guessing. Before installing, edit `plugin/paumcp/.mcp.json` and replace `https://YOUR-PAUMCP-HOST/mcp` with your `$PUBLIC_URL/mcp`. Validate with `claude plugin validate plugin/paumcp`.
 
+## Before the demo
+
+Run `npm run seed` shortly before the demo, with the server stopped. The seed is relative to the day it runs (deadlines, sessions and grades are offsets from today), so seeding the morning of keeps the story fresh. Re-seeding wipes the database, including registered OAuth clients, so re-add the connector in claude.ai afterwards.
+
 ## Connecting real university systems
 
-The MCP tools only talk to the `CampusDataSource` interface in `src/data/source.ts`. `SqliteDataSource` (`src/data/sqlite.ts`) is the demo implementation. To use qrXedu or another university system, implement the same interface against that system (every method must return only the given student's enrolled courses) and construct it in `src/app.ts` instead of `SqliteDataSource`. Student sign-in currently checks passwords stored in the demo database via `findStudentByNo`; a real deployment would swap that for the university's own authentication.
+The MCP tools only talk to the `CampusDataSource` interface in `src/data/source.ts`. `SqliteDataSource` (`src/data/sqlite.ts`) is the demo implementation. To use qrXedu or another university system, implement the same interface against that system (every method must return only the given student's enrolled courses) and construct it instead of `SqliteDataSource` in both places it is created: `src/app.ts` (the MCP tools) and `src/auth/provider.ts` (student sign-in lookup). Student sign-in currently checks passwords stored in the demo database via `findStudentByNo`; a real deployment would swap that for the university's own authentication.

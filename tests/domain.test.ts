@@ -54,9 +54,8 @@ describe("summarizeGrades", () => {
     expect(g.ungradedWeight).toBe(60);
   });
   it("does not round up float drift", () => {
-    // x = (5000 - 80*50... ) construct x=51.8 exactly-ish: graded 40 weight at 48.5 -> (5000-1940)/40... use 60 graded
     const g = summarizeGrades(course(), [item(1, 60, 48.8), item(2, 40, null, true)], 50);
-    // A=48.8, x=(5000-48.8*60)/40 = 51.8
+    // required = (5000 - 48.8*60) / 40 = 51.8 exactly; float drift must not round it up to 51.9
     expect(g.requiredOnFinal).toBe(51.8);
   });
   it("nothing graded", () => {
