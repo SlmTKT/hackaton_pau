@@ -47,7 +47,13 @@ describe("enrollment scoping", () => {
     const tarId = Number(info.lastInsertRowid);
     db.prepare("INSERT INTO deadlines (course_id, title, kind, due_at) VALUES (?, 'Essay', 'assignment', ?)")
       .run(tarId, new Date(NOW.getTime() + DAY).toISOString());
-    db.prepare("INSERT INTO class_sessions (course_id, starts_at) VALUES (?, ?)")
+    db.prepare("INSERT INTO class_sessions (course_id, starts_at, ends_at) VALUES (?, ?, ?)")
+      .run(tarId, new Date(NOW.getTime() - DAY).toISOString(), new Date(NOW.getTime() - DAY + 3600e3).toISOString());
+    db.prepare("INSERT INTO class_sessions (course_id, starts_at, ends_at) VALUES (?, ?, ?)")
+      .run(tarId, new Date(NOW.getTime() + DAY).toISOString(), new Date(NOW.getTime() + DAY + 3600e3).toISOString());
+    db.prepare("INSERT INTO announcements (course_id, title, body, author, published_at) VALUES (?, 'TAR news', 'x', 'y', ?)")
+      .run(tarId, new Date(NOW.getTime() - DAY).toISOString());
+    db.prepare("INSERT INTO course_materials (course_id, title, kind, url, published_at) VALUES (?, 'TAR slides', 'slides', 'https://x', ?)")
       .run(tarId, new Date(NOW.getTime() - DAY).toISOString());
 
     expect(ds.listCourses(ayse.id).map((c) => c.code)).not.toContain("TAR201");
@@ -55,6 +61,12 @@ describe("enrollment scoping", () => {
     expect(dl.map((d) => d.courseCode)).not.toContain("TAR201");
     expect(ds.listSessions(ayse.id, tarId)).toEqual([]);
     expect(ds.listGradeItems(ayse.id, tarId)).toEqual([]);
+    expect(ds.getCourseDetails(ayse.id, tarId)).toBeUndefined();
+    const week = [NOW.toISOString(), new Date(NOW.getTime() + 7 * DAY).toISOString()] as const;
+    expect(ds.listSchedule(ayse.id, ...week).map((s) => s.courseCode)).not.toContain("TAR201");
+    const recent = [new Date(NOW.getTime() - 30 * DAY).toISOString(), NOW.toISOString()] as const;
+    expect(ds.listAnnouncements(ayse.id, ...recent).map((a) => a.title)).not.toContain("TAR news");
+    expect(ds.listMaterials(ayse.id, tarId)).toEqual([]);
   });
 });
 

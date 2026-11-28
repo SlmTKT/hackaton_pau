@@ -68,3 +68,13 @@ export function parseInstant(input: string, edge: "start" | "end", tz = config.c
   }
   return undefined;
 }
+
+/** Campus calendar date "YYYY-MM-DD" for instant d. */
+export function toLocalDate(d: Date, tz = config.campusTz): string {
+  return toLocalText(d, tz).slice(0, 10);
+}
+
+/** Short weekday name ("Mon") in the campus zone. */
+export function weekday(d: Date, tz = config.campusTz): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(d);
+}

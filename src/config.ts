@@ -9,3 +9,7 @@ export const config = {
   dbPath: process.env.DB_PATH ?? "./data/paumcp.db",
   campusTz: process.env.CAMPUS_TZ ?? "Europe/Istanbul",
 };
+
+/** Campus day used by find_free_time (local hours). */
+export const DAY_START_HOUR = 8;
+export const DAY_END_HOUR = 18;

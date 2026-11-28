@@ -6,11 +6,34 @@ All data in this repo is fake demo data.
 
 ## Tools
 
+All tools are read-only and return only the signed-in student's own data (calendar and cafeteria menu are campus-wide).
+
+**My records**
 - `whoami` - the signed-in student's name, student number and email.
 - `list_my_courses` - courses the student is enrolled in.
 - `get_my_attendance` - absences, limit and at-risk status per course.
 - `get_my_grades` - graded items, current standing and `requiredOnFinal`.
+- `get_gpa` - cumulative GPA (4.0 scale) from earlier terms and a projection for this term; `pass_all` shows the GPA if every course is passed.
+
+**Schedule**
+- `get_my_schedule` - classes with times, rooms and instructors (default: 7 days from today), plus the next class.
+- `get_exam_schedule` - exams and quizzes with duration, room and the student's own seat (default: next 60 days).
+- `find_free_time` - free gaps between classes and exams on a day (08:00-18:00 campus time).
 - `get_upcoming_deadlines` - assignments and exams in a window (default: next 14 days).
+
+**Planning**
+- `what_if_grade` - "If I get 70 on the final, what do I end with?" Projected average and letter grade.
+- `weekly_briefing` - one summary of the next 7 days: exams, deadlines, at-risk courses, classes, calendar dates and new announcements.
+
+**Courses**
+- `get_course_info` - instructor, email, office hours, credits/ECTS, grading breakdown, pass mark and absence limit.
+- `get_course_materials` - slides, notes, readings and recordings, newest first, with links.
+- `contact_instructor` - the instructor's contact details plus a polite draft email (English or Turkish). Nothing is sent.
+
+**Campus**
+- `get_campus_announcements` - campus-wide and course announcements (room changes, exam topics).
+- `get_academic_calendar` - term dates, add/drop and withdrawal deadlines, holidays and exam weeks.
+- `get_cafeteria_menu` - breakfast, lunch and dinner with calories and the vegetarian option.
 
 ## Demo accounts
 
@@ -68,6 +91,9 @@ This should return 200 with JSON metadata whose URLs start with `PUBLIC_URL`.
 `plugin/paumcp` bundles the connector and a `campus-assistant` skill that tells Claude to use the tools instead of guessing. Before installing, edit `plugin/paumcp/.mcp.json` and replace `https://YOUR-PAUMCP-HOST/mcp` with your `$PUBLIC_URL/mcp`. Validate with `claude plugin validate plugin/paumcp`.
 
 ## Before the demo
+
+When a new version changes the database layout, the server notices on startup, wipes and re-seeds the demo campus data, and keeps registered OAuth clients and sign-ins, so the claude.ai connector keeps working. A pull and a restart are enough.
+
 
 Run `npm run seed` shortly before the demo, with the server stopped. The seed is relative to the day it runs (deadlines, sessions and grades are offsets from today), so seeding the morning of keeps the story fresh. Re-seeding wipes the database, including registered OAuth clients, so re-add the connector in claude.ai afterwards.
 

@@ -5,13 +5,25 @@ CREATE TABLE IF NOT EXISTS students (
   email TEXT NOT NULL,
   password_hash TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS instructors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  email TEXT NOT NULL,
+  office TEXT,
+  office_hours TEXT
+);
 CREATE TABLE IF NOT EXISTS courses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   term TEXT NOT NULL,
   absence_limit INTEGER NOT NULL,
-  pass_mark REAL NOT NULL DEFAULT 50
+  pass_mark REAL NOT NULL DEFAULT 50,
+  credits INTEGER NOT NULL DEFAULT 3,
+  ects INTEGER NOT NULL DEFAULT 5,
+  description TEXT,
+  instructor_id INTEGER REFERENCES instructors(id)
 );
 CREATE TABLE IF NOT EXISTS enrollments (
   student_id INTEGER NOT NULL REFERENCES students(id),
@@ -21,7 +33,9 @@ CREATE TABLE IF NOT EXISTS enrollments (
 CREATE TABLE IF NOT EXISTS class_sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   course_id INTEGER NOT NULL REFERENCES courses(id),
-  starts_at TEXT NOT NULL
+  starts_at TEXT NOT NULL,
+  ends_at TEXT NOT NULL,
+  room TEXT
 );
 CREATE TABLE IF NOT EXISTS attendance (
   session_id INTEGER NOT NULL REFERENCES class_sessions(id),
@@ -52,7 +66,56 @@ CREATE TABLE IF NOT EXISTS deadlines (
   kind TEXT NOT NULL CHECK (kind IN ('assignment','project','exam','quiz')),
   due_at TEXT NOT NULL,
   location TEXT,
+  notes TEXT,
+  duration_minutes INTEGER
+);
+CREATE TABLE IF NOT EXISTS exam_seats (
+  deadline_id INTEGER NOT NULL REFERENCES deadlines(id),
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  seat TEXT NOT NULL,
+  PRIMARY KEY (deadline_id, student_id)
+);
+CREATE TABLE IF NOT EXISTS course_materials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  course_id INTEGER NOT NULL REFERENCES courses(id),
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('slides','notes','reading','video','assignment')),
+  url TEXT NOT NULL,
+  week INTEGER,
+  published_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS completed_courses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  credits INTEGER NOT NULL,
+  term TEXT NOT NULL,
+  letter TEXT NOT NULL CHECK (letter IN ('AA','BA','BB','CB','CC','DC','DD','FD','FF'))
+);
+CREATE TABLE IF NOT EXISTS calendar_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('term','registration','holiday','exam_week','event')),
+  starts_on TEXT NOT NULL,
+  ends_on TEXT NOT NULL,
   notes TEXT
+);
+CREATE TABLE IF NOT EXISTS announcements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  course_id INTEGER REFERENCES courses(id),
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  author TEXT NOT NULL,
+  published_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cafeteria_menu (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  meal TEXT NOT NULL CHECK (meal IN ('breakfast','lunch','dinner')),
+  items TEXT NOT NULL,
+  calories INTEGER,
+  vegetarian_option TEXT
 );
 CREATE TABLE IF NOT EXISTS oauth_clients (
   client_id TEXT PRIMARY KEY,

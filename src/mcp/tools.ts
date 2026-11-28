@@ -7,29 +7,11 @@ import { summarizeAttendance } from "../domain/attendance.js";
 import { summarizeGrades } from "../domain/grades.js";
 import { resolveCourse } from "../domain/courses.js";
 import { DEFAULT_DEADLINE_WINDOW_DAYS } from "../config.js";
-import { parseInstant, toIsoLocal, toLocalText } from "./time.js";
-
-const DAY = 24 * 60 * 60 * 1000;
-
-const fail = (text: string): CallToolResult => ({ isError: true, content: [{ type: "text", text }] });
-const ok = (text: string, structuredContent: Record<string, unknown>): CallToolResult => ({
-  content: [{ type: "text", text }],
-  structuredContent,
-});
-const num = (n: number) => String(Math.round(n * 10) / 10);
+import { toIsoLocal, toLocalText } from "./time.js";
+import { fail, ok, num, withStudent, readOnly, readWindow } from "./helpers.js";
+import { registerCampusTools } from "./campusTools.js";
 
 export function registerTools(server: McpServer, ds: CampusDataSource, now: () => Date): void {
-  const readOnly = { readOnlyHint: true };
-
-  /** Wraps a handler: resolves the signed-in student from the token, never from arguments. */
-  const withStudent =
-    <A>(fn: (studentId: number, args: A) => CallToolResult) =>
-    (args: A, extra: { authInfo?: { extra?: Record<string, unknown> } }): CallToolResult => {
-      const id = extra.authInfo?.extra?.studentId;
-      if (typeof id !== "number") return fail("Not signed in.");
-      return fn(id, args);
-    };
-
   const pickCourses = (studentId: number, query?: string): Course[] | { error: string } =>
     resolveCourse(ds.listCourses(studentId), query);
 
@@ -194,19 +176,9 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
       annotations: readOnly,
     },
     withStudent((studentId, args: { from?: string; to?: string; course?: string; kind?: string }) => {
-      let from = now();
-      if (args.from !== undefined) {
-        const p = parseInstant(args.from, "start");
-        if (!p) return fail(`Could not read 'from': '${args.from}'. Use an ISO date or datetime.`);
-        from = p;
-      }
-      let to = new Date(from.getTime() + DEFAULT_DEADLINE_WINDOW_DAYS * DAY);
-      if (args.to !== undefined) {
-        const p = parseInstant(args.to, "end");
-        if (!p) return fail(`Could not read 'to': '${args.to}'. Use an ISO date or datetime.`);
-        to = p;
-      }
-      if (to.getTime() < from.getTime()) return fail("'to' must be after 'from'.");
+      const w = readWindow(args, now(), DEFAULT_DEADLINE_WINDOW_DAYS);
+      if ("error" in w) return fail(w.error);
+      const { from, to } = w;
 
       let courseId: number | undefined;
       if (args.course !== undefined) {
@@ -225,6 +197,8 @@ export function registerTools(server: McpServer, ds: CampusDataSource, now: () =
       return deadlineResult(from, to, rows);
     }),
   );
+
+  registerCampusTools(server, ds, now);
 }
 
 function deadlineResult(
